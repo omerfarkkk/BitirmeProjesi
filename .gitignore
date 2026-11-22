@@ -1,0 +1,8 @@
+data/raw/
+data/features/
+models/
+results/
+__pycache__/
+*.ckpt
+.venv/
+.ipynb_checkpoints/

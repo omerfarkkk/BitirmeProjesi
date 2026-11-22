@@ -1,0 +1,41 @@
+"""Ön İşleme Modülü (FG-1, FG-2). Eğitim, değerlendirme ve prototip AYNI fonksiyonu kullanır."""
+import numpy as np
+import librosa
+import soundfile as sf
+
+from . import config as C
+
+
+def load_audio(path_or_file, sr: int = C.SR) -> np.ndarray:
+    """Herhangi bir örnekleme hızındaki mono/stereo WAV'ı 16 kHz mono float32'ye çevirir."""
+    y, file_sr = sf.read(path_or_file, dtype="float32", always_2d=True)
+    y = y.mean(axis=1)                                   # stereo -> mono
+    if file_sr != sr:
+        y = librosa.resample(y, orig_sr=file_sr, target_sr=sr)
+    return y.astype(np.float32)
+
+
+def peak_normalize(y: np.ndarray, eps: float = 1e-9) -> np.ndarray:
+    peak = np.max(np.abs(y)) if y.size else 0.0
+    return y / (peak + eps) if peak > eps else y
+
+
+def fix_length(y: np.ndarray, n: int = C.CLIP_SAMPLES, hop: int = C.HOP) -> np.ndarray:
+    """2 sn sabit uzunluk.
+    - Uzun kayıt: enerjisi EN YÜKSEK 2 sn'lik pencere alınır. (Silah sesi gibi kısa olaylar
+      kaydın ortasında/sonunda olabilir; ilk 2 sn'yi kesmek olayı kaçırır.)
+      Bu kural etikete bakmaz, bu yüzden prototipte de aynen uygulanabilir.
+    - Kısa kayıt: sona sessizlik eklenir.
+    """
+    if len(y) == n:
+        return y
+    if len(y) < n:
+        return np.pad(y, (0, n - len(y)))
+    energy = np.convolve(y.astype(np.float64) ** 2, np.ones(n), mode="valid")[::hop]
+    start = int(np.argmax(energy)) * hop
+    return y[start:start + n]
+
+
+def preprocess(path_or_file) -> np.ndarray:
+    """Dosya -> 16 kHz, mono, normalize, 2 sn."""
+    return fix_length(peak_normalize(load_audio(path_or_file)))

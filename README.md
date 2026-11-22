@@ -1,0 +1,68 @@
+# Ortam Seslerinden Tehlikeli Olay Sınıflandırma (GRUP TEHLİKE)
+
+MFCC + SVM ile Log-Mel + CNN'in silah sesi / cam kırılması / çığlık / normal sınıflarında,
+temiz, 20 dB ve 10 dB SNR koşullarında karşılaştırılması. Danışman: Dr. Öğr. Üyesi Volkan Çetin.
+
+## Kurulum (BK-14: 1 saatte çalışmalı)
+
+```bash
+git clone <repo-url> && cd tehlike-ses
+python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+pytest -q                                            # birim testler (FG-1,2,3,5,6)
+```
+
+## Klasör yapısı
+
+```
+src/
+  config.py        # TÜM sabitler (sınıflar, 16 kHz, 2 sn, MFCC/Mel ayarları, etiket eşlemeleri)
+  data_manager.py  # Veri Yönetimi: veri setlerini oku -> 4 sınıf -> gruplu 5 kat -> metadata.csv
+  preprocess.py    # Ön İşleme: 16 kHz mono, normalize, 2 sn (en yüksek enerjili pencere)
+  noise.py         # Gürültü Ekleme: hedef SNR'de karıştırma (sadece test)
+  features.py      # Öznitelik: MFCC istatistik vektörü (160) + log-Mel (64x101), diske önbellek
+  train_svm.py     # SVM eğitimi + doğrulama katında grid search
+  cnn_model.py     # Küçük CNN (~390K parametre)
+  train_cnn.py     # CNN eğitimi, erken durdurma, checkpoint (Colab kopsa da devam eder)
+  evaluate.py      # 2 model x 3 koşul x 5 kat -> tablolar, karışıklık matrisleri, SNR-F1, BK kontrolü
+  classify.py      # Sınıflandırma çekirdeği (prototip bunu kullanır)
+app.py             # Gradio arayüzü
+scripts/make_synthetic.py  # gerçek veri yokken hattı denemek için sahte veri
+tests/             # pytest
+data/raw/          # veri setleri (git'e EKLENMEZ)
+```
+
+## Veri setlerini yerleştirme
+
+| Veri seti | Nereye | Ne veriyor | Not |
+|---|---|---|---|
+| ESC-50 | `data/raw/ESC-50/` (meta/, audio/) | cam (`glass_breaking`, 40 klip) + zor normal sesler + gürültü | GitHub'dan indirilir, CC BY-NC |
+| UrbanSound8K | `data/raw/UrbanSound8K/` (metadata/, audio/fold1..10) | silah (`gun_shot`) + normal + gürültü | Zenodo, CC BY-NC |
+| FSD50K | `data/raw/FSD50K/` (FSD50K.ground_truth/, FSD50K.dev_audio/, FSD50K.eval_audio/) | silah, cam (`Shatter`), çığlık (`Screaming`) | Zenodo, çok parçalı zip, büyük |
+| MIVIA Audio Events | `data/raw/custom/<sinif>/<olayID>__<snr>.wav` | silah, cam, çığlık | Başvuru ile verilir |
+
+`custom/` klasöründe dosya adındaki `__` öncesi kısım **grup kimliğidir**: aynı olayın farklı
+SNR sürümleri aynı ada sahip olmalı ki aynı kata düşsün (R3).
+
+Sınıf eşlemeleri `src/config.py` içinde (`ESC50_MAP`, `US8K_MAP`, `FSD50K_MAP`). Gürültü
+havuzu için ayrılan kategoriler (`NOISE_ESC50`, `NOISE_US8K`) normal sınıfa **alınmaz**.
+
+## Çalıştırma sırası
+
+```bash
+python -m src.data_manager         # metadata.csv + folds + gürültü havuzu, dağılım tablosu basar
+python -m src.train_svm            # 5 tur SVM
+python -m src.train_cnn            # 5 tur CNN (Colab GPU önerilir)
+python -m src.evaluate             # results/rapor.md, summary.csv, cm_*.png, snr_f1.png
+python -m src.train_svm --final    # prototip için nihai modeller
+python -m src.train_cnn --final
+python app.py                      # http://127.0.0.1:7860
+```
+
+Gerçek veri gelmeden denemek için önce `python scripts/make_synthetic.py` çalıştırın.
+Gerçek veriye geçerken `data/raw/custom`, `data/raw/noise`, `data/features`, `models`, `results` klasörlerini silin.
+
+## Tekrarlanabilirlik (FOG-2)
+Tüm tohumlar `config.SEED` ile sabit; kat atamaları `data/meta/metadata.csv`'de kayıtlı.
+`metadata.csv`'yi git'e ekleyin ki iki ekip üyesi birebir aynı bölmeyi kullansın.
+Öznitelik ayarı değişirse `data/features/` silinmeli (önbellek).
