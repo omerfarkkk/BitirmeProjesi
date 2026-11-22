@@ -56,7 +56,7 @@ python -m src.train_cnn            # 5 tur CNN (Colab GPU önerilir)
 python -m src.evaluate             # results/rapor.md, summary.csv, cm_*.png, snr_f1.png
 python -m src.train_svm --final    # prototip için nihai modeller
 python -m src.train_cnn --final
-python app.py                      # http://127.0.0.1:7860
+python app.py                      
 ```
 
 Gerçek veri gelmeden denemek için önce `python scripts/make_synthetic.py` çalıştırın.
