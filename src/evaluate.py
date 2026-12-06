@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
-from .data_manager import load_meta, split_indices
+from .data_manager import load_meta, load_noise_pool, split_indices
 from .features import build_cache
 from .noise import mix_at_snr
 from .preprocess import load_audio
@@ -48,7 +48,7 @@ def main():
     set_seed()
     meta = load_meta()
     y = meta["label"].map(C.CLASS_TO_IDX).to_numpy()
-    noise_paths = pd.read_csv(C.META_DIR / "noise_pool.csv")["path"].tolist()
+    noise_paths = load_noise_pool()
     rows = []
     for snr in C.SNR_CONDITIONS:
         if snr is not None and not noise_paths:
