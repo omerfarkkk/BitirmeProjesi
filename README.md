@@ -38,13 +38,14 @@ data/raw/          # veri setleri (git'e EKLENMEZ)
 |---|---|---|---|
 | ESC-50 | `data/raw/ESC-50/` (meta/, audio/) | cam (`glass_breaking`, 40 klip) + zor normal sesler + gürültü | GitHub'dan indirilir, CC BY-NC |
 | UrbanSound8K | `data/raw/UrbanSound8K/` (metadata/, audio/fold1..10) | silah (`gun_shot`) + normal + gürültü | Zenodo, CC BY-NC |
-| FSD50K | `data/raw/FSD50K/` (FSD50K.ground_truth/, FSD50K.dev_audio/, FSD50K.eval_audio/) | silah, cam (`Shatter`), çığlık (`Screaming`) | Zenodo, çok parçalı zip, büyük |
+| FSD50K | `data/raw/FSD50K/` (FSD50K.ground_truth/, FSD50K.dev_audio/, FSD50K.eval_audio/) | silah, cam (`Shatter`), çığlık (`Screaming`) + zor normal sesler | Zenodo, ~25 GB. Tamamını indirmeyin: `notebooks/01_fsd50k_indir.ipynb` Colab'da yalnızca gerekli ~3400 klibi Drive'a çıkarır |
 | MIVIA Audio Events | `data/raw/custom/<sinif>/<olayID>__<snr>.wav` | silah, cam, çığlık | Başvuru ile verilir |
 
 `custom/` klasöründe dosya adındaki `__` öncesi kısım **grup kimliğidir**: aynı olayın farklı
 SNR sürümleri aynı ada sahip olmalı ki aynı kata düşsün (R3).
 
-Sınıf eşlemeleri `src/config.py` içinde (`ESC50_MAP`, `US8K_MAP`, `FSD50K_MAP`). Gürültü
+Sınıf eşlemeleri `src/config.py` içinde (`ESC50_MAP`, `US8K_MAP`, `FSD50K_MAP`, `FSD50K_NORMAL`).
+Normal sınıf kaynak başına `NORMAL_CAP` ile sınırlanır ve sınır alt türler arasında eşit dağıtılır (R2, R4). Gürültü
 havuzu için ayrılan kategoriler (`NOISE_ESC50`, `NOISE_US8K`) normal sınıfa **alınmaz**.
 
 ## Çalıştırma sırası
@@ -62,7 +63,23 @@ python app.py
 Gerçek veri gelmeden denemek için önce `python scripts/make_synthetic.py` çalıştırın.
 Gerçek veriye geçerken `data/raw/custom`, `data/raw/noise`, `data/features`, `models`, `results` klasörlerini silin.
 
+## Colab + Drive ile çalışma
+
+Veri setleri Drive'da `MyDrive/bitirme_veri/` altında tutulur ve ekip üyeleriyle paylaşılır.
+`notebooks/02_colab_calistir.ipynb` kodu GitHub'dan çeker, Drive klasörlerini `data/raw/` altına bağlar,
+öznitelik / model / sonuçları `MyDrive/bitirme_calisma/` altına yazar.
+
+Beklenen veri dağılımı (gerçek etiket dosyalarıyla, Aralık 2026):
+
+| sınıf | ESC-50 | UrbanSound8K | FSD50K | toplam |
+|---|---|---|---|---|
+| silah | – | 374 | 479 | 853 |
+| cam | 39 | – | 508 | 547 |
+| ciglik | – | – | 373 | 373 |
+| normal | 599 | 360 | 500 | 1459 |
+
 ## Tekrarlanabilirlik (FOG-2)
 Tüm tohumlar `config.SEED` ile sabit; kat atamaları `data/meta/metadata.csv`'de kayıtlı.
+metadata.csv'deki yollar `data/raw/`'a göre görelidir, her bilgisayarda aynen çalışır.
 `metadata.csv`'yi git'e ekleyin ki iki ekip üyesi birebir aynı bölmeyi kullansın.
 Öznitelik ayarı değişirse `data/features/` silinmeli (önbellek).
