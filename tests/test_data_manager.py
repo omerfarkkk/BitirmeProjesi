@@ -66,6 +66,8 @@ def fake_raw(tmp_path, monkeypatch):
     audio.mkdir(parents=True)
     for f in [500, 501, 502, 503, 600]:
         (audio / f"{f}.wav").touch()
+    (raw / "noise").mkdir()
+    (raw / "noise" / "sokak.wav").touch()
     return raw
 
 
@@ -77,6 +79,15 @@ def test_build_relative_paths_and_fsd_selection(fake_raw):
     loaded = D.load_meta()
     assert all(str(fake_raw) in p for p in loaded["path"])            # tam yola çevrildi
     D.check_no_leakage(loaded)
+
+
+def test_noise_pool_relative_and_rebuilt(fake_raw):
+    D.build()
+    saved = pd.read_csv(C.META_DIR / "noise_pool.csv")["path"].tolist()
+    assert saved == ["noise/sokak.wav"]                                # göreli, sıralı
+    assert D.load_noise_pool() == [str(fake_raw / "noise" / "sokak.wav")]
+    (C.META_DIR / "noise_pool.csv").unlink()                            # data_manager atlanmışsa
+    assert D.load_noise_pool() == [str(fake_raw / "noise" / "sokak.wav")]
 
 
 def test_fast_fix_length_matches_convolution():

@@ -105,7 +105,7 @@ def load_custom(root):
 
 
 def build(seed: int = C.SEED) -> pd.DataFrame:
-    parts, noises = [], []
+    parts, noises = [], []  # noises: veri setlerinden gürültüye ayrılan kategoriler
     for loader, sub in [(load_esc50, "ESC-50"), (load_us8k, "UrbanSound8K"),
                         (load_fsd50k, "FSD50K"), (load_custom, "custom")]:
         d, n = loader(C.RAW_DIR / sub)
@@ -136,20 +136,40 @@ def build(seed: int = C.SEED) -> pd.DataFrame:
     for k, (_, test_idx) in enumerate(sgkf.split(meta, meta["label"], meta["group"])):
         meta.loc[test_idx, "fold"] = k
 
-    # Gürültü havuzu: veri setlerinden ayrılan kategoriler + data/raw/noise
-    noise = pd.concat([n[["path"]] for n in noises if len(n)], ignore_index=True) \
-        if any(len(n) for n in noises) else pd.DataFrame(columns=["path"])
-    extra = sorted(C.NOISE_DIR.glob("*.wav")) if C.NOISE_DIR.exists() else []
-    noise = pd.concat([noise, pd.DataFrame({"path": [str(p) for p in extra]})], ignore_index=True)
-
     C.META_DIR.mkdir(parents=True, exist_ok=True)
     # Yollar RAW_DIR'e göre GÖRELİ kaydedilir: metadata.csv git'e eklenir ve herkesin
     # bilgisayarında / Colab'da aynen çalışır. load_meta() tam yola çevirir.
     meta.assign(path=meta["path"].map(_to_rel)).to_csv(C.META_DIR / "metadata.csv", index=False)
-    noise.to_csv(C.META_DIR / "noise_pool.csv", index=False)
+    noise = save_noise_pool(noises)
     report(meta)
     print(f"Gurultu havuzu: {len(noise)} dosya")
     return meta
+
+
+def save_noise_pool(noises=None) -> pd.DataFrame:
+    """Gürültü havuzu = veri setlerinden ayrılan kategoriler (NOISE_ESC50, NOISE_US8K) + data/raw/noise/*.wav.
+    metadata.csv gibi yollar data/raw'a göre GÖRELİ ve SIRALI kaydedilir: gürültü ataması listedeki
+    sıraya bağlı olduğundan Mac'te ve Colab'da aynı kayda aynı gürültü eklenir."""
+    if noises is None:
+        noises = [load_esc50(C.RAW_DIR / "ESC-50")[1], load_us8k(C.RAW_DIR / "UrbanSound8K")[1]]
+    paths = [p for n in noises if len(n) for p in n["path"]]
+    if C.NOISE_DIR.exists():
+        paths += [str(p) for p in C.NOISE_DIR.glob("*.wav")]
+    noise = pd.DataFrame({"path": sorted({_to_rel(p) for p in paths})})
+    C.META_DIR.mkdir(parents=True, exist_ok=True)
+    noise.to_csv(C.META_DIR / "noise_pool.csv", index=False)
+    return noise
+
+
+def load_noise_pool() -> list:
+    """Gürültü dosyalarının tam yolları. noise_pool.csv yoksa (ör. data_manager adımı atlandıysa)
+    veri setlerinden yeniden oluşturulur."""
+    p = C.META_DIR / "noise_pool.csv"
+    if not p.exists():
+        print("noise_pool.csv yok, veri setlerinden olusturuluyor...")
+        save_noise_pool()
+    paths = pd.read_csv(p)["path"].dropna().tolist()
+    return [x if Path(x).is_absolute() else str(C.RAW_DIR / x) for x in paths]
 
 
 def _equal_quota(sizes: dict, total: int) -> dict:
