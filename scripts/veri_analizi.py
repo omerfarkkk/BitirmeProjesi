@@ -186,8 +186,8 @@ def fig_noise(meta, out, rng):
     from src.noise import measured_snr, mix_at_snr
     from src.preprocess import load_audio, preprocess
 
-    pool_p = C.META_DIR / "noise_pool.csv"
-    pool = pd.read_csv(pool_p)["path"].tolist() if pool_p.exists() else []
+    from src.data_manager import load_noise_pool
+    pool = load_noise_pool()
     if not pool:
         print("  gurultu havuzu bos, gurultu sekli atlandi")
         return None
