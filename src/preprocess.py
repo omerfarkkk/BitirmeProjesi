@@ -31,8 +31,11 @@ def fix_length(y: np.ndarray, n: int = C.CLIP_SAMPLES, hop: int = C.HOP) -> np.n
         return y
     if len(y) < n:
         return np.pad(y, (0, n - len(y)))
-    energy = np.convolve(y.astype(np.float64) ** 2, np.ones(n), mode="valid")[::hop]
-    start = int(np.argmax(energy)) * hop
+    # Pencere enerjileri kümülatif toplamla O(N): 30 sn'lik klipte ~3 ms
+    # (np.convolve ile aynı pencereyi seçer ama ~1000 kat yavaştı: ~3 sn).
+    c = np.concatenate([[0.0], np.cumsum(y.astype(np.float64) ** 2)])
+    starts = np.arange(0, len(y) - n + 1, hop)
+    start = int(starts[np.argmax(c[starts + n] - c[starts])])
     return y[start:start + n]
 
 

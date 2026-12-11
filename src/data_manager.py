@@ -13,6 +13,8 @@ Beklenen klasör yapısı (bulunamayan veri seti sessizce atlanır):
 Çalıştırma:  python -m src.data_manager
 """
 import argparse
+from pathlib import Path
+
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
@@ -29,7 +31,7 @@ def load_esc50(root):
     df["group"] = "fs_" + df["src_file"].astype(str)
     data = df[df["category"].isin(C.ESC50_MAP)].assign(
         label=lambda d: d["category"].map(C.ESC50_MAP), source="esc50",
-        orig_label=lambda d: d["category"])
+        orig_label=lambda d: d["category"], subclass=lambda d: d["category"])
     noise = df[df["category"].isin(C.NOISE_ESC50)].assign(source="esc50")
     return data, noise
 
@@ -42,13 +44,33 @@ def load_us8k(root):
     df["path"] = [str(root / "audio" / f"fold{f}" / n) for f, n in zip(df["fold"], df["slice_file_name"])]
     df["group"] = "fs_" + df["fsID"].astype(str)
     data = df[df["class"].isin(C.US8K_MAP)].assign(
-        label=lambda d: d["class"].map(C.US8K_MAP), source="us8k", orig_label=lambda d: d["class"])
+        label=lambda d: d["class"].map(C.US8K_MAP), source="us8k", orig_label=lambda d: d["class"],
+        subclass=lambda d: d["class"])
     noise = df[df["class"].isin(C.NOISE_US8K)].assign(source="us8k")
     return data, noise
 
 
+def fsd50k_label(labels):
+    """FSD50K etiket kümesi -> (sınıf, alt tür) ya da (None, None).
+
+    - Tam olarak bir tehlike sınıfına eşleniyorsa o sınıf.
+    - Birden fazla farklı tehlike sınıfına eşleniyorsa belirsiz -> atlanır.
+    - Tehlike yoksa: FSD50K_EXCLUDE'dan etiket varsa atlanır, FSD50K_NORMAL'dan varsa normal.
+    """
+    danger = {ours for fsd_label, ours in C.FSD50K_MAP if fsd_label in labels}
+    if len(danger) == 1:
+        cls = danger.pop()
+        return cls, cls
+    if len(danger) > 1 or labels & set(C.FSD50K_EXCLUDE):
+        return None, None
+    for n in C.FSD50K_NORMAL:
+        if n in labels:
+            return "normal", n
+    return None, None
+
+
 def load_fsd50k(root):
-    rows = []
+    rows, missing = [], {"tehlike": 0, "normal": 0}
     for split in ["dev", "eval"]:
         gt = root / "FSD50K.ground_truth" / f"{split}.csv"
         if not gt.exists():
@@ -56,12 +78,19 @@ def load_fsd50k(root):
         df = pd.read_csv(gt)
         for fname, labels in zip(df["fname"], df["labels"]):
             labs = set(str(labels).split(","))
-            for fsd_label, ours in C.FSD50K_MAP:
-                if fsd_label in labs:
-                    rows.append(dict(path=str(root / f"FSD50K.{split}_audio" / f"{fname}.wav"),
-                                     group=f"fs_{fname}", label=ours, source="fsd50k",
-                                     orig_label=fsd_label))
-                    break
+            label, sub = fsd50k_label(labs)
+            if label is None:
+                continue
+            path = root / f"FSD50K.{split}_audio" / f"{fname}.wav"
+            if not path.exists():  # yalnızca seçilen klipler indirildi
+                missing["normal" if label == "normal" else "tehlike"] += 1
+                continue
+            rows.append(dict(path=str(path), group=f"fs_{fname}", label=label, source="fsd50k",
+                             orig_label=str(labels), subclass=sub))
+    if missing["tehlike"]:
+        print(f"UYARI: FSD50K'da diskte bulunmayan {missing['tehlike']} tehlike klibi atlandi")
+    if missing["normal"]:
+        print(f"FSD50K: indirilmemis {missing['normal']} uygun normal klip atlandi (beklenen)")
     return pd.DataFrame(rows), pd.DataFrame()
 
 
@@ -71,7 +100,7 @@ def load_custom(root):
         for p in sorted((root / cls).glob("*.wav")) if (root / cls).exists() else []:
             group = p.stem.split("__")[0]       # MIVIA: aynı olayın farklı SNR sürümleri aynı grup
             rows.append(dict(path=str(p), group=f"custom_{group}", label=cls,
-                             source="custom", orig_label=cls))
+                             source="custom", orig_label=cls, subclass=cls))
     return pd.DataFrame(rows), pd.DataFrame()
 
 
@@ -83,7 +112,7 @@ def build(seed: int = C.SEED) -> pd.DataFrame:
         print(f"{sub:13s}: {len(d):5d} kayit, {len(n):4d} gurultu dosyasi")
         parts.append(d)
         noises.append(n)
-    cols = ["path", "group", "label", "source", "orig_label"]
+    cols = ["path", "group", "label", "source", "orig_label", "subclass"]
     meta = pd.concat([p[cols] for p in parts if len(p)], ignore_index=True)
     if meta.empty:
         raise SystemExit("Hic veri bulunamadi. data/raw altina veri setlerini koyun (README).")
@@ -97,13 +126,8 @@ def build(seed: int = C.SEED) -> pd.DataFrame:
         print(f"UYARI: {len(bad)} grup birden fazla sinifta -> cikarildi")
         meta = meta[~meta["group"].isin(bad)]
 
-    # Normal sınıfı sınırla (R2)
-    danger_max = meta[meta.label != "normal"].label.value_counts().max()
-    cap = int(danger_max * C.MAX_NORMAL_RATIO) if pd.notna(danger_max) else None
-    normal = meta[meta.label == "normal"]
-    if cap and len(normal) > cap:
-        normal = normal.sample(cap, random_state=seed)
-        meta = pd.concat([meta[meta.label != "normal"], normal])
+    # Normal sınıfı kaynak ve alt tür bazında sınırla (R2, R4)
+    meta = cap_normal(meta, C.NORMAL_CAP, seed)
     meta = meta.sort_values(["label", "group", "path"]).reset_index(drop=True)
 
     # Kayıt bazında gruplanmış, sınıf dengeli 5 kat (R3: veri sızıntısını önler)
@@ -119,11 +143,46 @@ def build(seed: int = C.SEED) -> pd.DataFrame:
     noise = pd.concat([noise, pd.DataFrame({"path": [str(p) for p in extra]})], ignore_index=True)
 
     C.META_DIR.mkdir(parents=True, exist_ok=True)
-    meta.to_csv(C.META_DIR / "metadata.csv", index=False)
+    # Yollar RAW_DIR'e göre GÖRELİ kaydedilir: metadata.csv git'e eklenir ve herkesin
+    # bilgisayarında / Colab'da aynen çalışır. load_meta() tam yola çevirir.
+    meta.assign(path=meta["path"].map(_to_rel)).to_csv(C.META_DIR / "metadata.csv", index=False)
     noise.to_csv(C.META_DIR / "noise_pool.csv", index=False)
     report(meta)
     print(f"Gurultu havuzu: {len(noise)} dosya")
     return meta
+
+
+def _equal_quota(sizes: dict, total: int) -> dict:
+    """total'ı alt türlere olabildiğince eşit böler; küçük alt türden artan pay diğerlerine geçer."""
+    quota, left = {}, total
+    keys = sorted(sizes, key=lambda k: (sizes[k], k))
+    for i, k in enumerate(keys):
+        quota[k] = min(sizes[k], left // (len(keys) - i))
+        left -= quota[k]
+    return quota
+
+
+def cap_normal(meta: pd.DataFrame, caps: dict, seed: int = C.SEED) -> pd.DataFrame:
+    """Her kaynaktaki normal klip sayısını caps[kaynak] ile sınırlar; sınır o kaynağın
+    alt türleri (subclass) arasında eşit dağıtılır. caps'te olmayan / None olan kaynak aynen kalır."""
+    keep = [meta[meta.label != "normal"]]
+    for src, part in meta[meta.label == "normal"].groupby("source"):
+        cap = caps.get(src)
+        if not cap or len(part) <= cap:
+            keep.append(part)
+            continue
+        quota = _equal_quota(part.groupby("subclass").size().to_dict(), cap)
+        for sub, g in part.groupby("subclass"):
+            keep.append(g.sample(quota[sub], random_state=seed))
+    return pd.concat(keep)
+
+
+def _to_rel(path) -> str:
+    p = Path(path)
+    try:
+        return p.relative_to(C.RAW_DIR).as_posix()
+    except ValueError:
+        return str(p)            # RAW_DIR dışındaysa olduğu gibi
 
 
 def check_no_leakage(meta: pd.DataFrame):
@@ -138,10 +197,16 @@ def report(meta: pd.DataFrame):
     print(pd.crosstab(meta["label"], meta["fold"], margins=True))
     print("\nSinif x kaynak:")
     print(pd.crosstab(meta["label"], meta["source"], margins=True))
+    if "subclass" in meta:
+        normal = meta[meta.label == "normal"]
+        print("\nNormal sinif alt turleri (kaynak / tur / klip):")
+        print(normal.groupby(["source", "subclass"]).size().to_string())
 
 
 def load_meta() -> pd.DataFrame:
-    return pd.read_csv(C.META_DIR / "metadata.csv")
+    meta = pd.read_csv(C.META_DIR / "metadata.csv")
+    meta["path"] = [p if Path(p).is_absolute() else str(C.RAW_DIR / p) for p in meta["path"]]
+    return meta
 
 
 def split_indices(meta: pd.DataFrame, k: int):
