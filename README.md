@@ -39,7 +39,7 @@ data/raw/          # veri setleri (git'e EKLENMEZ)
 | ESC-50 | `data/raw/ESC-50/` (meta/, audio/) | cam (`glass_breaking`, 40 klip) + zor normal sesler + gürültü | GitHub'dan indirilir, CC BY-NC |
 | UrbanSound8K | `data/raw/UrbanSound8K/` (metadata/, audio/fold1..10) | silah (`gun_shot`) + normal + gürültü | Zenodo, CC BY-NC |
 | FSD50K | `data/raw/FSD50K/` (FSD50K.ground_truth/, FSD50K.dev_audio/, FSD50K.eval_audio/) | silah, cam (`Shatter`), çığlık (`Screaming`) + zor normal sesler | Zenodo, ~25 GB. Tamamını indirmeyin: `notebooks/01_fsd50k_indir.ipynb` Colab'da yalnızca gerekli ~3400 klibi Drive'a çıkarır |
-| MIVIA Audio Events | `data/raw/custom/<sinif>/<olayID>__<snr>.wav` | silah, cam, çığlık | Başvuru ile verilir |
+| MIVIA Audio Events | `data/raw/custom/<sinif>/<olayID>__<snr>.wav` | silah, cam, çığlık | **Kullanılmadı:** site Türkiye'den, VPN'den ve Colab'dan erişime kapalı; e-posta ile başvuruya yanıt gelmedi (risk R1 yedek planı: FSD50K). Erişim sağlanırsa bu klasöre eklenir |
 
 `custom/` klasöründe dosya adındaki `__` öncesi kısım **grup kimliğidir**: aynı olayın farklı
 SNR sürümleri aynı ada sahip olmalı ki aynı kata düşsün (R3).
@@ -82,4 +82,6 @@ Beklenen veri dağılımı (gerçek etiket dosyalarıyla, Aralık 2026):
 Tüm tohumlar `config.SEED` ile sabit; kat atamaları `data/meta/metadata.csv`'de kayıtlı.
 metadata.csv'deki yollar `data/raw/`'a göre görelidir, her bilgisayarda aynen çalışır.
 `metadata.csv`'yi git'e ekleyin ki iki ekip üyesi birebir aynı bölmeyi kullansın.
+
+Güncel bölme (13 Aralık 2026, `main` e5845d5 ile üretildi): 3232 klip, 2658 kaynak kayıt; silah 853, cam 547, çığlık 373, normal 1459. Her kaynak kayıt tek bir katta (sızıntı kontrolü geçti).
 Öznitelik ayarı değişirse `data/features/` silinmeli (önbellek).
