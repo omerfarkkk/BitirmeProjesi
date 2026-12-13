@@ -20,6 +20,13 @@ DANGER_CLASSES = ["silah", "cam", "ciglik"]
 SR = 16_000
 CLIP_SECONDS = 2.0
 CLIP_SAMPLES = int(SR * CLIP_SECONDS)
+# Kısa klipleri 2 sn'ye tamamlama yöntemi:
+#   "zero"   -> sona sessizlik (sıfır) eklenir (ilk yöntem)
+#   "repeat" -> klip kendini tekrar ederek uzatılır
+# Veri analizi: sessizlik eklenen klip oranı sınıflar arasında çok farklı (silah %54, normal %14);
+# model "sonda sessizlik var mı" ipucunu öğrenebilir. scripts/dolgu_karsilastirma.py ikisini karşılaştırır.
+PAD_MODE = "zero"   # değiştirilirse data/features/clean_* önbelleği silinip yeniden üretilmeli
+PAD_MODES = ("zero", "repeat")
 
 # ---- Öznitelikler (FG-3) ----
 N_MFCC = 40

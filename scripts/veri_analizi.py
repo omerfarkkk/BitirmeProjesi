@@ -148,7 +148,7 @@ def fig_class_examples(meta, out, rng):
         if r == 0:
             axes[r, 0].set_title("Dalga biçimi (ön işleme sonrası)", fontsize=9)
             axes[r, 1].set_title(f"Log-Mel ({C.N_MELS} bant) — CNN girişi", fontsize=9)
-            axes[r, 2].set_title(f"MFCC ({C.N_MFCC} katsayı, katsayı bazında normalize) — SVM girişi", fontsize=9)
+            axes[r, 2].set_title(f"MFCC ({C.N_MFCC} katsayı, normalize)\nSVM girişi", fontsize=9)
     for ax in axes[-1]:
         ax.set_xlabel("Zaman (sn)")
     save(fig, out, "sekil_sinif_ornekleri.png")

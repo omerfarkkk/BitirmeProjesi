@@ -30,9 +30,10 @@ def extract_both(y: np.ndarray):
     return mfcc_vector(y), logmel(y)
 
 
-def build_cache(meta: pd.DataFrame, tag: str = "clean", transform=None):
+def build_cache(meta: pd.DataFrame, tag: str = "clean", transform=None, pad: "str | None" = None):
     """meta'daki her dosya için öznitelikleri çıkarıp data/features/<tag>_*.npy olarak kaydeder.
-    transform: (y, row) -> y  (örn. gürültü ekleme). Satır sırası meta ile aynıdır."""
+    transform: (y, row) -> y  (örn. gürültü ekleme). Satır sırası meta ile aynıdır.
+    pad: kısa klip dolgu yöntemi (None -> config.PAD_MODE). Farklı yöntem için farklı tag verin."""
     out_m = C.FEAT_DIR / f"{tag}_mfcc.npy"
     out_l = C.FEAT_DIR / f"{tag}_logmel.npy"
     if out_m.exists() and out_l.exists():
@@ -41,7 +42,7 @@ def build_cache(meta: pd.DataFrame, tag: str = "clean", transform=None):
     M = np.zeros((len(meta), MFCC_DIM), np.float32)
     L = np.zeros((len(meta), *LOGMEL_SHAPE), np.float32)
     for i, row in enumerate(tqdm(meta.itertuples(), total=len(meta), desc=f"oznitelik[{tag}]")):
-        y = preprocess(row.path)
+        y = preprocess(row.path, pad=pad)
         if transform is not None:
             y = transform(y, row)
         M[i], L[i] = extract_both(y)
