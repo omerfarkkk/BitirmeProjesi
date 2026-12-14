@@ -1,6 +1,6 @@
 % ===================== 4. GERÇEKLEŞTİRİLEN ÇALIŞMALAR VE ANA TASARIM DENEYİMİ =====================
 
-Bu bölümde Bitirme Çalışması I kapsamında gerçekleştirilen çalışmalar, tasarım sürecindeki kararlar ve gerekçeleriyle birlikte sunulmaktadır. Dönem boyunca ara raporda tanımlanan İP-1 (literatür ve gereksinim analizi) tamamlanmış, İP-2 (veri hazırlama ve ön işleme) büyük ölçüde tamamlanmıştır. Bunlara ek olarak, ara raporda ikinci döneme planlanan model eğitimi altyapısı da kurulmuş; iki model gerçek veri üzerinde ilk kez eğitilmiş ve bu sırada veri hazırlama aşamasından kaynaklanan önemli bir sorun (dolgu kestirmesi) tespit edilip çözülmüştür.
+Bu bölümde Bitirme Çalışması I kapsamında gerçekleştirilen çalışmalar, tasarım sürecindeki kararlar ve gerekçeleriyle birlikte sunulmaktadır. Dönem boyunca ara raporda tanımlanan İP-1 (literatür ve gereksinim analizi) tamamlanmış, İP-2 (veri hazırlama ve ön işleme) büyük ölçüde tamamlanmıştır. Bunlara ek olarak, ara raporda ikinci döneme planlanan model eğitimi ve değerlendirme altyapısı da kurulmuştur. İki model gerçek veri üzerinde eğitilmiş ve temiz, 20 dB ve 10 dB koşullarında ilk kez karşılaştırılmıştır. Bu sırada veri hazırlama aşamasından kaynaklanan önemli bir sorun (dolgu kestirmesi) tespit edilip çözülmüştür.
 
 \altbaslik{Gereksinim Analizi}
 
@@ -19,10 +19,10 @@ FG-1 & WAV dosyalarını 16 kHz mono'ya çevirme & Gerçekleştirildi; 8--48 kHz
 FG-2 & 2 saniyelik sabit uzunluk & Gerçekleştirildi; 0,5--10 s dosyalarla otomatik test \\
 FG-3 & MFCC ve log-Mel çıkarma & Gerçekleştirildi; 3232 klipte boyut ve sonlu değer kontrolü \\
 FG-4 & Tahmin edilen sınıf ve güven skoru & Prototipte gerçekleştirildi; kullanıcı testi İP-5'te \\
-FG-5 & Hedef SNR'de gürültü ekleme & Gerçekleştirildi; ölçülen SNR hedefle 0,1 dB içinde \\
+FG-5 & Hedef SNR'de gürültü ekleme & Gerçekleştirildi; ölçülen SNR hedefle 0,1 dB içinde; 2 model $\times$ 3 koşul çalıştırıldı \\
 FG-6 & Metrikler ve karışıklık matrisi & Gerçekleştirildi; scikit-learn ile karşılaştırmalı test \\
 FG-7 & Arayüz: yükleme, spektrogram, olasılıklar & İlk sürüm hazır; nihai modelle test İP-5'te \\
-FOG-2 & Tekrarlanabilirlik & Tohumlar ve veri bölmesi sabit; kontrol İP-3'te \\
+FOG-2 & Tekrarlanabilirlik & Doğrulandı: bağımsız iki çalıştırmada 5 turun makro F1 değerleri iki model için de birebir aynı \\
 FOG-3 & Gruplu 5 katlı çapraz doğrulama & Gerçekleştirildi; sızıntı kontrolü her çalıştırmada \\
 FOG-4 & Lisans ve gizlilik & Prototip yerel çalışıyor; lisanslar Bölüm~\ref{sec:standartlar}'te \\
 \bottomrule
@@ -206,8 +206,9 @@ Model & Ölçüt & \makecell{Sessizlik\\dolgusu} & \makecell{Tekrar\\dolgusu} & 
 \textbf{Karar.} Ön işlemede kısa kayıtlar için \emph{tekrar dolgusu} kullanılmasına karar verilmiştir. Bu yöntem SVM'deki kestirmeyi ortadan kaldırmakta, CNN'in başarısında anlamlı bir değişime yol açmamakta, iki modelin aynı ön işlemeyle adil biçimde karşılaştırılmasını sağlamakta ve gerçek kullanımdaki kayıtlara daha yakın bir girdi üretmektedir. Karar kodda yalnızca bir yapılandırma değeriyle uygulanmıştır. Önbellek ve model dosyalarının adı ve içeriği dolgu yöntemini kaydettiği için eski ayarla üretilmiş bir dosyanın yanlışlıkla kullanılması engellenmiştir.
 
 \altbaslik{İlk Model Sonuçları}
+\label{sec:ilk_sonuc}
 
-Tablo~\ref{tab:ilk_sonuc}, tekrar dolgusuyla eğitilen iki modelin temiz test verisindeki ilk sonuçlarını göstermektedir. Bu sonuçlar ikinci dönemde yapılacak hiperparametre iyileştirmesinden \emph{önceki} başlangıç seviyesini temsil etmektedir. Gürültülü koşullardaki (20 ve 10 dB) değerlendirme, ara rapordaki plana uygun olarak İP-4 kapsamında yapılacaktır.
+Tablo~\ref{tab:ilk_sonuc}, tekrar dolgusuyla eğitilen iki modelin temiz test verisindeki ilk sonuçlarını göstermektedir. Bu sonuçlar ikinci dönemde yapılacak hiperparametre iyileştirmesinden \emph{önceki} başlangıç seviyesini temsil etmektedir. Gürültülü koşullardaki sonuçlar Bölüm~\ref{sec:gurultu}'de verilmektedir.
 
 \begin{table}[H]
 \centering
@@ -247,6 +248,65 @@ Sonuçlardan şu çıkarımlar yapılmaktadır:
 \caption{CNN eğitim eğrisi (tur 0): eğitim kaybı ve doğrulama makro F1. Sessizlik dolgulu model 7. epoch'tan sonra 8 epoch iyileşme göstermediği için erken durdurulmuştur.}
 \label{fig:egitim}
 \end{figure}
+
+\altbaslik{Gürültülü Koşullarda Ön Sonuçlar}
+\label{sec:gurultu}
+
+Ara raporda İP-4'e (Mart 2027) planlanan gürültü deneyleri, değerlendirme altyapısı hazır olduğu için bu dönem ilk kez çalıştırılmıştır. Her iki model, tekrar dolgusuyla yeniden eğitildikten sonra temiz, 20 dB ve 10 dB koşullarında birebir aynı gürültülü test klipleriyle değerlendirilmiştir. Böylece ara rapordaki 6 deney koşulunun tamamı (BK-8) tamamlanmıştır. Sonuçlar, hiperparametre iyileştirmesinden önceki modellerle elde edildiği için \emph{ön sonuç} niteliğindedir.
+
+\textbf{Tekrarlanabilirlik.} Bu çalışmada modeller Colab'da dolgu deneyinden bağımsız olarak yeniden eğitilmiştir. Temiz koşuldaki sonuçlar, Tablo~\ref{tab:ilk_sonuc}'daki değerlerle her iki model için beş turun hepsinde birebir aynı çıkmıştır. Bu, sabitlenmiş tohumların ve deterministik eğitimin beklendiği gibi çalıştığını, yani ara rapordaki FOG-2 gereksiniminin karşılandığını göstermektedir.
+
+\begin{table}[H]
+\centering
+\caption{Gürültü seviyesine göre sonuçlar (5 kat, \%, ortalama $\pm$ standart sapma)}
+\label{tab:gurultu}
+\small
+\begin{tabular}{@{}l l c c c@{}}
+\toprule
+Model & Ölçüt & Temiz & 20 dB & 10 dB \\
+\midrule
+\multirow{6}{*}{\makecell[l]{CNN\\(log-Mel)}} & Makro F1 & $85{,}6 \pm 2{,}4$ & $78{,}8 \pm 6{,}4$ & $65{,}8 \pm 10{,}4$ \\
+ & Doğruluk & $86{,}1 \pm 2{,}2$ & $80{,}9 \pm 4{,}1$ & $72{,}3 \pm 5{,}2$ \\
+ & Duyarlılık: silah & $89{,}0$ & $78{,}4$ & $63{,}1$ \\
+ & Duyarlılık: cam & $88{,}6$ & $78{,}3$ & $58{,}2$ \\
+ & Duyarlılık: çığlık & $84{,}6$ & $64{,}5$ & $38{,}8$ \\
+ & Yanlış alarm & $16{,}3$ & $12{,}6$ & $8{,}8$ \\
+\midrule
+\multirow{6}{*}{\makecell[l]{SVM\\(MFCC)}} & Makro F1 & $74{,}7 \pm 1{,}1$ & $65{,}9 \pm 1{,}8$ & $53{,}7 \pm 3{,}1$ \\
+ & Doğruluk & $75{,}8 \pm 1{,}4$ & $69{,}1 \pm 0{,}7$ & $62{,}0 \pm 1{,}1$ \\
+ & Duyarlılık: silah & $81{,}9$ & $66{,}2$ & $56{,}2$ \\
+ & Duyarlılık: cam & $78{,}6$ & $56{,}6$ & $39{,}6$ \\
+ & Duyarlılık: çığlık & $63{,}0$ & $45{,}2$ & $22{,}5$ \\
+ & Yanlış alarm & $25{,}3$ & $18{,}0$ & $15{,}6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{sekiller/sekil_gurultu_snr_f1.png}
+\caption{Gürültü seviyesine göre makro F1 (solda), tehlike sınıflarının ortalama duyarlılığı ve normal seslerdeki yanlış alarm oranı (sağda). Hata çubukları 5 katın standart sapmasıdır.}
+\label{fig:snr_f1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{sekiller/sekil_cm_cnn_temiz_10db.png}
+\caption{CNN karışıklık matrisleri: temiz (solda) ve 10 dB (sağda), 5 test katının toplamı. 10 dB'de tehlike sınıflarındaki hataların büyük kısmı ``normal'' sütununda toplanmaktadır.}
+\label{fig:cm_cnn}
+\end{figure}
+
+Sonuçlar Tablo~\ref{tab:gurultu}, Şekil~\ref{fig:snr_f1} ve Şekil~\ref{fig:cm_cnn}'de verilmiştir. Başlıca bulgular şunlardır:
+\begin{itemize}
+\item \textbf{CNN her gürültü seviyesinde öndedir.} CNN'in makro F1 üstünlüğü temizde 10,9, 20 dB'de 12,9, 10 dB'de 12,1 puandır. CNN temizde beş turun beşinde, gürültülü koşullarda ise beş turun dördünde SVM'den daha iyidir.
+\item \textbf{İki model de gürültüden benzer ölçüde etkilenmektedir.} 10 dB'de makro F1 kaybı CNN'de 19,8, SVM'de 21,0 puandır. Ara rapordaki 10 puanlık sınır (BK-6) iki modelde de aşılmaktadır. Derin öğrenme modelinin temiz veride sağladığı üstünlük gürültüde korunmakta, ancak gürültüye karşı ek bir dayanıklılık sağlamamaktadır.
+\item \textbf{Gürültü, tehlikeleri ``normal'' olarak sınıflandırmaya itmektedir.} 10 dB'de CNN çığlık kliplerinin \%60'ını, cam kliplerinin \%36'sını ve silah kliplerinin \%30'unu normal olarak etiketlemektedir (Şekil~\ref{fig:cm_cnn}). Tehlike sınıfları arasındaki karışma ise azdır. Gürültü havuzu yağmur, rüzgâr, trafik ve klima gibi ortam seslerinden oluştuğu için gürültülü bir tehlike sesi modele bir ortam sesine benzemektedir.
+\item \textbf{Yanlış alarm oranındaki düşüş bir iyileşme değildir.} Gürültü arttıkça yanlış alarm oranı azalmaktadır (CNN'de \%16,3'ten \%8,8'e). Ancak bu, modelin genel olarak ``normal'' demeye yönelmesinin bir sonucudur ve aynı anda tehlike duyarlılığı \%87,4'ten \%53,4'e düşmektedir. Güvenlik açısından gürültülü ortamda tehlikeleri kaçıran bir model, yanlış alarm veren bir modelden daha risklidir.
+\item \textbf{En kırılgan sınıf çığlıktır.} CNN'in çığlık duyarlılığı 10 dB'de \%38,8'e düşmekte ve turlar arasında çok büyük bir dağılım göstermektedir (standart sapma 26,8 puan). Çığlığın harmonik yapısı geniş bantlı gürültüyle kolayca örtülmektedir. Ayrıca sınıfın tek kaynaktan ve az örnekten oluşması modelin bu sınıfta genelleme gücünü sınırlamaktadır.
+\item \textbf{CNN gürültüde daha az kararlıdır.} CNN'in makro F1 standart sapması temizde 2,4 puandan 10 dB'de 10,4 puana çıkarken SVM'de 3,1 puanda kalmaktadır. CNN'in gürültüye tepkisi turdan tura daha fazla değişmektedir; bu durum Bölüm~\ref{sec:ilk_sonuc}'te gözlenen eğitim kararsızlığıyla ilişkili olabilir.
+\end{itemize}
+
+Bu ön sonuçlar, ikinci dönemin öncelikli hedefinin gürültüye dayanıklılık olması gerektiğini göstermektedir. Gürültü, ara rapordaki karar gereği eğitimde kullanılmamaktadır. Gürültü eklenmiş örneklerle eğitimin her iki modele de aynı biçimde uygulandığı ayrı bir deney koşulu, ikinci dönem için danışmanla birlikte değerlendirilecek seçeneklerden biridir (Bölüm~5).
 
 \altbaslik{Prototip Arayüzünün İlk Sürümü}
 

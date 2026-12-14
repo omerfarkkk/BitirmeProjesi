@@ -57,6 +57,7 @@ Hiçbir sayı elle yazılmadı. Tamamı `kaynak/` altındaki deney çıktıları
 | Veri tabloları, süre ve dolgu oranları, şekiller | `kaynak/veri_ozeti.md` (notebook 03) |
 | Dolgu karşılaştırması ve ilk sonuçlar (SVM) | `kaynak/svm_dolgu_*` (notebook 04) |
 | Dolgu karşılaştırması ve ilk sonuçlar (CNN), eğitim eğrisi | `kaynak/cnn_dolgu_*` (notebook 05) |
+| Gürültülü koşullar (Tablo 10), SNR–F1 ve karışıklık matrisi şekilleri | `kaynak/gurultu_*`, `kaynak/cm_*` (notebook 02) |
 
 İlk sonuçlar tablosu (Tablo 9), dolgu karşılaştırmasındaki **tekrar dolgusu** koşulunun sonuçlarıdır.
 İkinci dönemde modeller iyileştirilince bu tablo güncellenecek.

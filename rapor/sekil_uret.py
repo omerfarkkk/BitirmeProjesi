@@ -67,12 +67,12 @@ def gantt():
     rows = [
         ("İP-1 Literatür ve gereksinim analizi", date(2026, 10, 1), date(2026, 11, 15), "done"),
         ("İP-2 Veri hazırlama ve ön işleme", date(2026, 11, 1), date(2027, 1, 15), "partial"),
-        ("  2a Dolgu kararı, etiket dinleme kontrolü", date(2026, 12, 15), date(2027, 1, 15), "plan"),
+        ("  2a Etiket dinleme kontrolü (cam, çığlık)", date(2026, 12, 15), date(2027, 1, 15), "plan"),
         ("  2b Güz final raporu ve sunumu", date(2026, 12, 15), date(2027, 1, 15), "plan"),
         ("İP-3 SVM ve CNN modellerinin geliştirilmesi", date(2027, 2, 1), date(2027, 3, 10), "plan"),
         ("  3a SVM hiperparametre aramasının genişletilmesi", date(2027, 2, 1), date(2027, 2, 20), "plan"),
         ("  3b CNN eğitim kararlılığı ve yanlış alarm", date(2027, 2, 1), date(2027, 3, 10), "plan"),
-        ("İP-4 Gürültü testleri ve karşılaştırma", date(2027, 3, 11), date(2027, 3, 31), "plan"),
+        ("İP-4 Gürültü testleri ve dayanıklılık", date(2027, 3, 11), date(2027, 3, 31), "plan"),
         ("İP-5 Prototip geliştirme ve raporlama", date(2027, 3, 20), date(2027, 4, 15), "plan"),
         ("  5a Prototip testleri (BK-9 – BK-12)", date(2027, 3, 25), date(2027, 4, 10), "plan"),
         ("  5b Bitirme II raporu", date(2027, 3, 20), date(2027, 4, 15), "plan"),
@@ -140,8 +140,53 @@ def dolgu_svm_cnn():
     plt.close(fig)
 
 
+def gurultu():
+    """Temiz / 20 dB / 10 dB: makro F1 ve tehlike duyarlılığı - yanlış alarm (std: örneklem, ddof=1)."""
+    d = pd.read_csv(SRC / "gurultu_per_fold.csv")
+    d["tehlike_duyarlilik"] = d[["recall_silah", "recall_cam", "recall_ciglik"]].mean(axis=1)
+    order = ["temiz", "20dB", "10dB"]
+    labels = ["Temiz", "20 dB", "10 dB"]
+    style = {"svm": ("SVM (MFCC)", "#a5b8d6", "s"), "cnn": ("CNN (log-Mel)", "#2f5597", "o")}
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(9, 3.8))
+    for m in ["cnn", "svm"]:
+        name, col, mk = style[m]
+        g = d[d.model == m].groupby("condition")
+        for ax, key, ls, lab in [(a1, "macro_f1", "-", name),
+                                 (a2, "tehlike_duyarlilik", "-", f"{name}: tehlike duyarlılığı"),
+                                 (a2, "normal_false_alarm", "--", f"{name}: yanlış alarm")]:
+            mean = g[key].mean().loc[order] * 100
+            std = g[key].std().loc[order] * 100
+            ax.errorbar(labels, mean, yerr=std, color=col, marker=mk, ls=ls, capsize=3, label=lab)
+            if ax is a1:
+                for x, v in zip(labels, mean):
+                    ax.annotate(f"{v:.1f}", (x, v), textcoords="offset points", xytext=(8, 4), fontsize=7, color=col)
+    a1.set_ylabel("Makro F1 (%)"); a1.set_ylim(40, 95); a1.grid(alpha=0.3); a1.legend(fontsize=8)
+    a1.set_title("Makro F1", fontsize=10)
+    from matplotlib.lines import Line2D
+    h = [Line2D([], [], color="#555555", ls="-", label="Tehlike duyarlılığı (ort.)"),
+         Line2D([], [], color="#555555", ls="--", label="Yanlış alarm (normal→tehlike)"),
+         Line2D([], [], color=style["cnn"][1], marker="o", ls="", label="CNN"),
+         Line2D([], [], color=style["svm"][1], marker="s", ls="", label="SVM")]
+    a2.set_ylabel("%"); a2.set_ylim(0, 100); a2.grid(alpha=0.3); a2.legend(handles=h, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2, frameon=False)
+    a2.set_title("Tehlike duyarlılığı ve yanlış alarm", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(OUT / "sekil_gurultu_snr_f1.png", dpi=200)
+    plt.close(fig)
+
+    # CNN karışıklık matrisleri yan yana (değerlendirme modülünün ürettiği görüntüler)
+    from PIL import Image
+    ims = [Image.open(SRC / f) for f in ["cm_cnn_temiz.png", "cm_cnn_10dB.png"]]
+    w, h = sum(i.width for i in ims), max(i.height for i in ims)
+    out = Image.new("RGB", (w, h), "white")
+    x = 0
+    for i in ims:
+        out.paste(i.convert("RGB"), (x, 0)); x += i.width
+    out.save(OUT / "sekil_cm_cnn_temiz_10db.png")
+
+
 if __name__ == "__main__":
     mimari()
     gantt()
     dolgu_svm_cnn()
+    gurultu()
     print("sekiller ->", OUT)
