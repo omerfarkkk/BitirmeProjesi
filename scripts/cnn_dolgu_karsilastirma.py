@@ -44,9 +44,13 @@ LEGEND = {"zero": "Sessizlik dolgusu", "repeat": "Tekrar dolgusu", "zero->repeat
 def run_fold(k, meta, y, L, padded, epochs, lr):
     """Bir turda iki modeli eğitir, üç koşulda test eder. Sonuç diske yazılır (devam edebilmek için)."""
     done = OUT / "turlar" / f"tur{k}.json"
+    ayar = {"epochs": epochs, "lr": lr, "augment": C.CNN_AUGMENT}
     if done.exists():
-        print(f"tur {k}: daha once tamamlanmis, atlandi")
-        return load_json(done)
+        old = load_json(done)
+        if old.get("ayar") == ayar:
+            print(f"tur {k}: ayni ayarlarla daha once tamamlanmis, atlandi")
+            return old
+        print(f"tur {k}: onceki sonuc farkli ayarlarla ({old.get('ayar')}), yeniden egitiliyor")
     tr, va, te = split_indices(meta, k)
     rows, hist = [], {}
     models = {}
@@ -62,7 +66,7 @@ def run_fold(k, meta, y, L, padded, epochs, lr):
         X = normalize(L[test_mode][te], info["mean"], info["std"])   # eğitimdeki istatistiklerle
         pred = predict_logits(model, X).argmax(1)
         rows.append(row(cond, k, y[te], pred, padded[te], {"best_epoch": info["best_epoch"]}))
-    res = {"rows": rows, "history": hist}
+    res = {"rows": rows, "history": hist, "ayar": ayar}
     save_json(res, done)
     print(f"tur {k}: makro F1 " + " ".join(f"{r['kosul']}={r['macro_f1']:.3f}" for r in rows))
     del models

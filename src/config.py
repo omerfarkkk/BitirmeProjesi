@@ -25,11 +25,17 @@ CLIP_SAMPLES = int(SR * CLIP_SECONDS)
 #   "repeat" -> klip kendini tekrar ederek uzatılır
 # Veri analizi: sessizlik eklenen klip oranı sınıflar arasında çok farklı (silah %54, normal %14);
 # model "sonda sessizlik var mı" ipucunu öğrenebilir. scripts/dolgu_karsilastirma.py ikisini karşılaştırır.
-# Kısa klip dolgusu. "repeat" seçildi: sessizlik dolgusu sınıflar arasında eşit dağılmadığı için SVM'nin
-# "sonda sessizlik var mı" kestirmesine dayandığı ölçüldü (results/dolgu_karsilastirma), CNN'de fark yok.
+# Kısa klip dolgusu: "zero" (sona sessizlik). Danışmanla kararlaştırıldı (13 Aralık 2026).
+# Dolgu karşılaştırmasında (results/dolgu_karsilastirma) SVM'nin dolgulu kliplerde sessizlik ipucunu kullandığı,
+# ancak gerçek kullanıma en yakın ölçü olan DOLGUSUZ kliplerde sessizlikle eğitilen modelin 5 turun 5'inde
+# daha iyi olduğu görüldü. Bu yüzden zero korunur ve evaluate dolgusuz kliplerdeki doğruluğu ayrıca raporlar.
 # Önbellek ve model adları dolgu modunu içerir (features.cache_tag); değiştirmek için önbellek silmeye gerek yok.
-PAD_MODE = "repeat"
+PAD_MODE = "zero"
 PAD_MODES = ("zero", "repeat")
+
+# CNN eğitiminde veri artırma (zaman/frekans kaydırma). Danışman kararı: birinci dönemde KULLANILMAZ.
+# İkinci dönemde SpecAugment ile birlikte değerlendirilecek (yalnızca eğitim katlarına uygulanır).
+CNN_AUGMENT = False
 
 # ---- Öznitelikler (FG-3) ----
 N_MFCC = 40

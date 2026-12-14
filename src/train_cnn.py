@@ -25,7 +25,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def augment(x: torch.Tensor) -> torch.Tensor:
-    """Sadece eğitimde. Zaman kaydırma + küçük frekans kaydırma (perde değişimine yaklaşık).
+    """Sadece eğitimde ve yalnızca config.CNN_AUGMENT açıksa. Zaman kaydırma + küçük frekans kaydırma.
     Gürültü EKLENMEZ: gürültü deneylerinin sonucunu bozmamak için (R2)."""
     B = x.shape[0]
     out = torch.empty_like(x)
@@ -74,7 +74,9 @@ def fit(Ltr, ytr, Lva=None, yva=None, epochs=40, lr=1e-3, patience=8, bs=32, ckp
         model.train()
         tot = 0.0
         for xb, yb in dl:
-            xb, yb = augment(xb).to(DEVICE), yb.to(DEVICE)
+            if C.CNN_AUGMENT:
+                xb = augment(xb)
+            xb, yb = xb.to(DEVICE), yb.to(DEVICE)
             opt.zero_grad()
             loss = loss_fn(model(xb), yb)
             loss.backward()
@@ -104,7 +106,7 @@ def fit(Ltr, ytr, Lva=None, yva=None, epochs=40, lr=1e-3, patience=8, bs=32, ckp
 
     if state["best_state"] is not None:
         model.load_state_dict(state["best_state"])
-    return model, {"mean": mean, "std": std, "best_epoch": state["best_epoch"],
+    return model, {"mean": mean, "std": std, "best_epoch": state["best_epoch"], "augment": C.CNN_AUGMENT,
                    "val_macro_f1": state["best_f1"], "history": state.get("history", [])}
 
 

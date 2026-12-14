@@ -205,6 +205,25 @@ def _to_rel(path) -> str:
         return str(p)            # RAW_DIR dışındaysa olduğu gibi
 
 
+def clip_durations(meta: pd.DataFrame) -> "pd.Series":
+    """Ham kayıt süreleri (sn), meta satır sırasıyla. Yalnızca dosya başlığı okunur; sonuç
+    data/meta/sureler.csv'de (göreli yolla) önbelleğe alınır. Dolgulu/dolgusuz ayrımı için kullanılır."""
+    import soundfile as sf
+    cache = C.META_DIR / "sureler.csv"
+    rel = meta["path"].map(_to_rel)
+    known = {}
+    if cache.exists():
+        known = dict(pd.read_csv(cache).itertuples(index=False, name=None))
+    missing = [i for i, r in enumerate(rel) if r not in known]
+    for i in missing:
+        info = sf.info(meta["path"].iloc[i])
+        known[rel.iloc[i]] = info.frames / info.samplerate
+    if missing:
+        C.META_DIR.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(sorted(known.items()), columns=["path", "sure"]).to_csv(cache, index=False)
+    return pd.Series([known[r] for r in rel], index=meta.index, name="sure")
+
+
 def check_no_leakage(meta: pd.DataFrame):
     """Her grup tek bir katta olmalı."""
     n = meta.groupby("group")["fold"].nunique()
