@@ -17,7 +17,7 @@ from .features import build_cache
 from .noise import mix_at_snr
 from .preprocess import load_audio
 from .train_cnn import load_model, normalize, predict_logits
-from .utils import compute_metrics, set_seed
+from .utils import check_pad, compute_metrics, set_seed
 
 _noise_cache = {}
 
@@ -61,11 +61,14 @@ def main():
                 if model_name == "svm":
                     p = C.MODELS_DIR / f"svm_fold{k}.joblib"
                     if not p.exists(): continue
-                    pred = joblib.load(p).predict(M[te])
+                    svm = joblib.load(p)
+                    check_pad(svm, p)
+                    pred = svm.predict(M[te])
                 else:
                     p = C.MODELS_DIR / f"cnn_fold{k}.pt"
                     if not p.exists(): continue
                     m, info = load_model(p)
+                    check_pad(info, p)
                     pred = predict_logits(m, normalize(L[te], info["mean"], info["std"])).argmax(1)
                 met = compute_metrics(y[te], pred)
                 rows.append({"model": model_name, "condition": cond, "fold": k, **met})

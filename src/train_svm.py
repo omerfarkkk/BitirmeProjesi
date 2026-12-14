@@ -43,8 +43,10 @@ def run_fold(k, X, y, meta):
             best = (f1, {"C": Cval, "gamma": gamma}, m)
     f1, params, model = best
     C.MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    model.pad_mode_ = C.PAD_MODE          # hangi dolguyla eğitildiği modelle birlikte saklanır
     joblib.dump(model, C.MODELS_DIR / f"svm_fold{k}.joblib")
-    save_json({"fold": k, "val_macro_f1": f1, **params}, C.RESULTS_DIR / f"svm_fold{k}_train.json")
+    save_json({"fold": k, "val_macro_f1": f1, "pad": C.PAD_MODE, **params},
+              C.RESULTS_DIR / f"svm_fold{k}_train.json")
     print(f"[SVM] tur {k}: dogrulama makro F1={f1:.4f} {params}")
 
 
@@ -52,6 +54,7 @@ def train_final(X, y):
     picks = [load_json(C.RESULTS_DIR / f"svm_fold{k}_train.json") for k in range(C.N_FOLDS)]
     params = Counter((p["C"], p["gamma"]) for p in picks).most_common(1)[0][0]
     model = make_model(*params).fit(X, y)
+    model.pad_mode_ = C.PAD_MODE
     joblib.dump(model, C.MODELS_DIR / "svm_final.joblib")
     print(f"[SVM] nihai model kaydedildi, parametreler C={params[0]} gamma={params[1]}")
 

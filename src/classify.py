@@ -26,10 +26,13 @@ class Classifier:
             p = path or _pick(["cnn_final.pt", "cnn_fold0.pt"])
             self.model, self.info = load_model(p)
         self.path = p
+        # Prototip, modelin eğitildiği dolguyla AYNI ön işlemeyi kullanır (BK-11 tutarlılığı)
+        from .utils import model_pad
+        self.pad = model_pad(self.model if model == "svm" else self.info)
 
     def predict(self, audio_file):
         t0 = time.perf_counter()
-        y = preprocess(audio_file)
+        y = preprocess(audio_file, pad=self.pad)
         if self.kind == "svm":
             probs = self.model.predict_proba(mfcc_vector(y)[None])[0]
             # SVC sınıf sırası: model.classes_ (0..3)

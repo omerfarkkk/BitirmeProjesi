@@ -30,10 +30,22 @@ def extract_both(y: np.ndarray):
     return mfcc_vector(y), logmel(y)
 
 
+def cache_tag(tag: str, pad: "str | None" = None) -> str:
+    """Önbellek adı dolgu modunu içerir: ('clean', zero) -> clean, ('clean', repeat) -> clean_repeat,
+    ('snr10', repeat) -> snr10_repeat. Böylece farklı dolguyla üretilmiş önbellek yanlışlıkla okunamaz.
+    (zero için sonek yok: ilk üretilen önbelleklerle geriye uyumlu.)"""
+    pad = pad or C.PAD_MODE
+    if pad == "zero" or tag.endswith(f"_{pad}"):
+        return tag
+    return f"{tag}_{pad}"
+
+
 def build_cache(meta: pd.DataFrame, tag: str = "clean", transform=None, pad: "str | None" = None):
-    """meta'daki her dosya için öznitelikleri çıkarıp data/features/<tag>_*.npy olarak kaydeder.
+    """meta'daki her dosya için öznitelikleri çıkarıp data/features/<tag>[_<dolgu>]_*.npy olarak kaydeder.
     transform: (y, row) -> y  (örn. gürültü ekleme). Satır sırası meta ile aynıdır.
-    pad: kısa klip dolgu yöntemi (None -> config.PAD_MODE). Farklı yöntem için farklı tag verin."""
+    pad: kısa klip dolgu yöntemi (None -> config.PAD_MODE). Dosya adına cache_tag ile eklenir."""
+    pad = pad or C.PAD_MODE
+    tag = cache_tag(tag, pad)
     out_m = C.FEAT_DIR / f"{tag}_mfcc.npy"
     out_l = C.FEAT_DIR / f"{tag}_logmel.npy"
     if out_m.exists() and out_l.exists():

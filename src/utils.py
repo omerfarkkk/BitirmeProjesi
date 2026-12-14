@@ -45,6 +45,21 @@ def compute_metrics(y_true, y_pred) -> dict:
     return out
 
 
+def model_pad(model_or_info) -> str:
+    """Modelin eğitildiği dolgu modu. Bu kayıttan önce eğitilen modeller sessizlik dolgusuyla eğitildi."""
+    if isinstance(model_or_info, dict):
+        return model_or_info.get("pad", "zero")
+    return getattr(model_or_info, "pad_mode_", "zero")
+
+
+def check_pad(model_or_info, path):
+    """Model, config.PAD_MODE'dan farklı dolguyla eğitildiyse sessizce yanlış sonuç vermek yerine durur."""
+    pad = model_pad(model_or_info)
+    if pad != C.PAD_MODE:
+        raise SystemExit(f"{path} '{pad}' dolgusuyla egitilmis ama config.PAD_MODE='{C.PAD_MODE}'. "
+                         f"Modeli yeniden egitin (python -m src.train_svm / src.train_cnn).")
+
+
 def save_json(obj, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
