@@ -60,6 +60,10 @@ python -m src.train_cnn --final
 python app.py                      
 ```
 
+Kısa klip dolgu yöntemi (`config.PAD_MODE`: `zero` sessizlik / `repeat` tekrar) için karşılaştırma:
+`python scripts/dolgu_karsilastirma.py` (Colab: `notebooks/04_dolgu_karsilastirma.ipynb`).
+`PAD_MODE` değiştirilirse `data/features/clean_*` önbelleğini silip yeniden üretin.
+
 Gerçek veri gelmeden denemek için önce `python scripts/make_synthetic.py` çalıştırın.
 Gerçek veriye geçerken `data/raw/custom`, `data/raw/noise`, `data/features`, `models`, `results` klasörlerini silin.
 

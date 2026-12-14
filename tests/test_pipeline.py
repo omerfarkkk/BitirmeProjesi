@@ -9,7 +9,7 @@ import soundfile as sf
 from src import config as C
 from src.features import LOGMEL_SHAPE, MFCC_DIM, logmel, mfcc_vector
 from src.noise import measured_snr, mix_at_snr
-from src.preprocess import fix_length, preprocess
+from src.preprocess import fix_length, pad_to, preprocess
 from src.utils import compute_metrics
 
 
@@ -37,6 +37,23 @@ def test_fix_length_keeps_loudest_window():
     y[C.SR * 4: C.SR * 4 + 800] = 1.0                               # olay 4. saniyede
     out = fix_length(y)
     assert out.sum() == pytest.approx(800)                          # olay kırpılmamış
+
+
+def test_pad_modes():
+    y = np.arange(1, 4, dtype=np.float32)                          # [1, 2, 3]
+    assert pad_to(y, 7, "zero").tolist() == [1, 2, 3, 0, 0, 0, 0]
+    assert pad_to(y, 7, "repeat").tolist() == [1, 2, 3, 1, 2, 3, 1]
+    assert pad_to(np.zeros(0, np.float32), 4, "repeat").tolist() == [0, 0, 0, 0]
+    with pytest.raises(ValueError):
+        pad_to(y, 7, "yansit")
+
+
+@pytest.mark.parametrize("mode", ["zero", "repeat"])
+def test_fix_length_short_clip_modes(mode):
+    y = np.ones(C.SR // 2, np.float32)                              # 0,5 sn
+    out = fix_length(y, pad=mode)
+    assert len(out) == C.CLIP_SAMPLES
+    assert (out == 0).sum() == (C.CLIP_SAMPLES - len(y) if mode == "zero" else 0)
 
 
 def test_fg3_feature_shapes():                                     # FG-3
