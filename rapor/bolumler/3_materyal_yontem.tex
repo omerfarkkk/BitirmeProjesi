@@ -7,6 +7,17 @@ Bu bölümde, ortam seslerinin silah sesi, cam kırılması, çığlık ve norma
 
 \altbaslik{Kullanılan Teknolojiler ve Metotlar}
 
+\altaltbaslik{Önerilen sistem}
+
+Şekil~\ref{fig:blok}, tek bir ses dosyasının sisteme girdiği andan karar verildiği ana kadar geçtiği işlem bloklarını göstermektedir. Örnekleme hızı ve kanal sayısı ne olursa olsun her dosya aynı ön işlemeden geçer (mono, 16 kHz, tepe normalizasyonu, 2 saniyelik pencere). Böylece iki model de aynı 2 saniyelik sinyali görür ve karşılaştırma adil olur. Ortak STFT ve Mel süzgeç bankasından sonra sistem iki paralel dala ayrılır. Klasik makine öğrenmesi dalında MFCC ve delta istatistiklerinden oluşan 160 boyutlu vektör RBF çekirdekli SVM'ye verilir. Derin öğrenme dalında $64 \times 101$ boyutlu log-Mel spektrogram CNN'e verilir. Her iki model dört sınıf için olasılık üretir; karar en olası sınıftır ve güven skoru olarak o sınıfın olasılığı gösterilir. Kesikli çizilen gürültü ekleme bloğu yalnızca test deneylerinde kullanılır; modeller hiçbir zaman gürültülü veriyle eğitilmez.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{sekiller/sekil_blok_diyagram.png}
+\caption{Önerilen sistemin blok diyagramı.}
+\label{fig:blok}
+\end{figure}
+
 \altaltbaslik{Veri kaynakları}
 
 Projede açık erişimli üç etiketli ses veri seti kullanılmıştır (Tablo~\ref{tab:veri_setleri}). Ara raporda dördüncü kaynak olarak planlanan MIVIA Audio Events veri seti~\cite{foggia2015} yalnızca başvuru ile verilmektedir. Veri setinin sitesine Türkiye'den, VPN üzerinden ve Google Colab ortamından erişilememiş, e-posta ile yapılan başvuruya da dönem içinde yanıt alınamamıştır. Bu nedenle ara rapordaki R1 riskinin alternatif planı uygulanmış; üç tehlike sınıfı ESC-50, UrbanSound8K ve FSD50K veri setlerinden karşılanmıştır. Deney tasarımı bu değişiklikten etkilenmemiştir; gürültülü koşullar, MIVIA'daki hazır SNR sürümleri yerine projenin kendi gürültü ekleme modülüyle üretilmektedir.
@@ -33,21 +44,134 @@ Normal sınıfın tehlike sınıflarını sayıca ezmemesi için her kaynaktan a
 
 Gürültü deneylerinde kullanılan arka plan sesleri ayrı bir \emph{gürültü havuzunda} toplanmıştır: ESC-50'den yağmur, rüzgâr, deniz dalgası, uçak, motor ve tren; UrbanSound8K'dan klima ve rölantide motor kategorileri (toplam 2240 dosya). Bu kategoriler normal sınıfa hiç alınmamıştır. Böylece test kliplerine eklenen gürültü, modelin eğitimde ``normal'' olarak gördüğü seslerden oluşmaz ve gürültü deneyinin sonucu bu yolla kirlenmez.
 
-\altaltbaslik{Ön işleme}
+\textbf{Veri akışı.} Şekil~\ref{fig:veri_akisi}, verinin ham dosyalardan sonuç tablolarına kadar hangi betikten geçtiğini ve her aşamada hangi dosyaya dönüştüğünü göstermektedir. Ham veri setleri paylaşılan Google Drive klasöründe tutulur. \texttt{data\_manager.py} etiketleri dört sınıfa eşler, normal sınıfı alt tür kotalarıyla sınırlar ve klipleri kaynak kayıt bazında 5 kata böler; çıktısı \texttt{metadata.csv} ve gürültü havuzu listesidir. Ön işleme ve öznitelik modülleri her klibi bir kez işleyip öznitelikleri önbelleğe yazar; gürültülü koşullar için ayrı önbellek üretilir. Eğitim betikleri her turda modelleri eğitip kaydeder, değerlendirme modülü bu modelleri üç koşulda test ederek tabloları ve şekilleri üretir. Prototip, seçilen parametrelerle tüm veride yeniden eğitilmiş nihai modelleri kullanır.
 
-Ham kayıtlar örnekleme hızı, kanal sayısı ve süre bakımından oldukça farklıdır: UrbanSound8K kliplerinin örnekleme hızı 8 kHz ile 192 kHz arasında dokuz farklı değer alır ve kliplerin \%94'ü stereodur; FSD50K kliplerinin süresi 0,3 s ile 101,8 s arasında değişir. Tüm kayıtlar aynı ön işleme fonksiyonundan geçirilmektedir:
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{sekiller/sekil_veri_akisi.png}
+\caption{Veri akış diyagramı: ham veriden sonuç tablolarına.}
+\label{fig:veri_akisi}
+\end{figure}
 
-\begin{enumerate}
-\item \textbf{Biçim:} Kanalların ortalaması alınarak tek kanala (mono) indirilir ve 16 kHz'e yeniden örneklenir. Hedef bant genişliği 8 kHz'dir; tehlike seslerinin ayırt edici enerjisinin büyük kısmı bu aralıktadır ve 16 kHz, veri boyutunu 44,1 kHz'e göre yaklaşık üçte bire indirir.
-\item \textbf{Genlik:} Sinyal tepe değerine göre normalize edilir ($y \leftarrow y / \max|y|$). Farklı kayıt seviyeleri böylece ortak bir ölçeğe getirilir.
-\item \textbf{Sabit uzunluk (2 s):} 2 saniyeden uzun kayıtlarda, kaydın başından kesmek yerine \emph{en yüksek enerjili} 2 saniyelik pencere seçilir. Silah sesi ve cam kırılması gibi olaylar çok kısa sürer ve uzun bir kaydın ortasında ya da sonunda yer alabilir; kaydın ilk 2 saniyesini almak olayı tamamen kaçırabilir. Pencere enerjisi
+\altaltbaslik{Ön işleme kararları}
+
+Ham kayıtlar örnekleme hızı, kanal sayısı ve süre bakımından oldukça farklıdır: UrbanSound8K kliplerinin örnekleme hızı 8 kHz ile 192 kHz arasında dokuz farklı değer alır ve kliplerin \%94'ü stereodur; FSD50K klipleri 0,3 ile 30 saniye arasındadır (veri setimizde bu aralığın dışında tek bir 101,8 saniyelik klip bulunmaktadır). Ön işleme zinciri sabittir; tüm parametreler tek bir yapılandırma dosyasında (\texttt{config.py}) tutulur ve eğitim, test ve prototipte aynı kod çalışır. Adımlar, uygulandıkları sırayla, seçim gerekçeleri ve değerlendirilen alternatiflerle birlikte Tablo~\ref{tab:on_isleme}'da verilmiştir.
+
+\begin{table}[H]
+\centering
+\caption{Ön işleme ve öznitelik çıkarma adımları}
+\label{tab:on_isleme}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\# & Adım & Seçilen yöntem / parametre & Gerekçe & Değerlendirilen alternatif \\
+\midrule
+1 & Okuma & soundfile, float32, $[-1, 1]$ & Bit derinliği ve biçimden bağımsız, hızlı & librosa.load (daha yavaş, sonuç aynı) \\
+2 & Mono & Kanalların aritmetik ortalaması & Sınıflandırma yön bilgisi gerektirmez (Bölüm~\ref{sec:mono}) & Yalnız sol kanal: olay diğer kanalda baskınsa kaybolur \\
+3 & Yeniden örnekleme & 16 kHz, örtüşme önleyici süzgeçli (soxr\_hq) & 8 kHz'e kadar bant korunur; VGGish/YAMNet~\cite{hershey2017} de 16 kHz kullanır; veri ve hesap yaklaşık 3 kat azalır & 44,1 kHz (3 kat hesap); 8 kHz (4 kHz üstü bileşenler kaybolur) \\
+4 & Genlik normalizasyonu & Tepe normalizasyonu $y / \max|y|$, tüm dosyada, kesimden önce & Kayıt seviyesi farkını giderir; model şiddeti değil biçimi öğrenir & RMS/LUFS normalizasyonu (uzun sessiz bölümlerden etkilenir) \\
+5 & Sabit uzunluk & 2 s; uzun kayıtta en yüksek enerjili pencere (Denklem~\ref{eq:pencere}); kısa kayıtta sona sessizlik dolgusu & Tehlikeli olaylar 0,5--1,5 s sürer (Bölüm~\ref{sec:sure}); baştan kesmek olayı kaçırabilir & Baştan kesme; değişken uzunluk (iki model de sabit boyut ister); tekrar dolgusu (Bölüm~\ref{sec:dolgu}) \\
+6 & STFT & Hann, 1024 örnek (64 ms), adım 320 örnek (20 ms) & 15,6 Hz frekans çözünürlüğü; 2 s $\rightarrow$ 101 çerçeve & 25 ms / 10 ms (konuşmada yaygın; çerçeve sayısı iki katına çıkar) \\
+7 & Mel süzgeç bankası & 64 bant, 20--8000 Hz & İşitmeye yakın ölçek; VGGish ve PANNs~\cite{kong2020} ile aynı bant sayısı & 128 bant: 2 s girişte kazanç sınırlı, CNN büyür \\
+8 & Logaritma & $10 \log_{10}$ (power\_to\_db) & Dinamik aralığı sıkıştırır & Doğrusal güç (çok geniş değer aralığı) \\
+9a & SVM özniteliği & 40 MFCC + $\Delta$ (9 çerçeve); ortalama ve std $\rightarrow$ 160 boyut & SVM sabit uzunlukta vektör ister & Yalnız ortalamalar (80 boyut; zamansal değişim kaybolur) \\
+9b & CNN girişi & $64 \times 101$ log-Mel & CNN zaman-frekans desenini kendisi öğrenir & Ham dalga biçimi (1B CNN~\cite{abdoli2019}; çok daha fazla veri ister) \\
+10 & Standar\-di\-zas\-yon & SVM: öznitelik bazında; CNN: tek ortalama ve std; ikisi de yalnız eğitim katlarından & Test bilgisinin eğitime sızmasını önler & Tüm veri üzerinden (sızıntı) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Pencere seçimi.} 2 saniyeden uzun kayıtlarda kaydın başından kesmek yerine \emph{en yüksek enerjili} 2 saniyelik pencere seçilir. Silah sesi ve cam kırılması gibi olaylar çok kısa sürer ve uzun bir kaydın ortasında ya da sonunda yer alabilir. Pencere enerjisi
 \begin{equation}
 E(s) = \sum_{t=s}^{s+N-1} y[t]^2, \qquad s \in \{0, H, 2H, \dots\}, \qquad N = 32\,000,\; H = 320
 \label{eq:pencere}
 \end{equation}
-ile hesaplanır ve $\arg\max_s E(s)$ seçilir. Hesaplama kümülatif toplam ile doğrusal zamanda yapılmaktadır. Bu kural sınıf etiketine bakmadığı için prototipte de aynen uygulanabilir.
-\item \textbf{Kısa kayıtların tamamlanması (dolgu):} 2 saniyeden kısa kayıtlar, klibin kendisi tekrar edilerek 2 saniyeye tamamlanır (\emph{tekrar dolgusu}). İlk tasarımda sona sessizlik ekleniyordu; bu kararın neden değiştirildiği Bölüm~\ref{sec:dolgu} içinde deneysel olarak gösterilmektedir.
+ile hesaplanır ve $\arg\max_s E(s)$ seçilir. Hesaplama kümülatif toplamla doğrusal zamanda yapılır. Bu kural sınıf etiketine bakmadığı için prototipte de aynen uygulanabilir.
+
+\textbf{Sıranın önemi.} Normalizasyon kesimden önce yapılır. Böylece seçilen 2 saniyelik parça, dosyanın geri kalanına göre göreli seviyesini korur ve sessiz bir parça yapay olarak yükseltilmez.
+
+\textbf{Kısa kayıtların dolgusu.} 2 saniyeden kısa kayıtlar sonlarına sessizlik eklenerek tamamlanır. Bu dolgunun sınıflar arasında eşit dağılmaması nedeniyle tekrar dolgusu alternatifi deneysel olarak karşılaştırılmıştır (Bölüm~\ref{sec:dolgu}). Gerçek kullanıma en yakın olan dolgusuz kliplerde sessizlik dolgusuyla eğitilen modelin daha başarılı olması nedeniyle danışmanla birlikte sessizlik dolgusunda karar kılınmıştır. Dolgunun yarattığı kestirme etkisini görünür kılmak için sonuçlar dolgulu ve dolgusuz test klipleri için ayrıca raporlanmaktadır.
+
+\textbf{Bilinçli olarak kullanılmayan adımlar.}
+\begin{itemize}
+\item \emph{Ön vurgulama (pre-emphasis):} Konuşma tanımaya özgüdür; silah ve cam seslerinde yüksek frekanslar zaten güçlüdür.
+\item \emph{Sessizlik kırpma (VAD):} En yüksek enerjili pencere seçimi aynı işi görmektedir.
+\item \emph{Gürültü azaltma (spektral çıkarma vb.):} Projenin amacı gürültüye dayanıklılığı ölçmektir; ön işlemede gürültü süzülürse ölçüm karışır.
+\item \emph{Veri artırma:} Birinci dönemde kullanılmamıştır. İkinci dönemde CNN için SpecAugment~\cite{park2019} değerlendirilecek ve yalnızca eğitim katlarına uygulanacaktır.
+\end{itemize}
+
+\altaltbaslik{Tek kanala (mono) indirme}
+\label{sec:mono}
+
+Projenin amacı ``ne oldu'' sorusunu (sınıflandırma) cevaplamaktır, ``nerede oldu'' sorusunu (konum bulma) değil. Bir sesin silah, cam kırılması ya da çığlık olduğunu belirleyen bilgi spektral ve zamansal yapıdadır ve bu yapı tek kanalda eksiksiz bulunur. ESC-50 ve FSD50K zaten tek kanallıdır. Veri setimizdeki 3232 klibin 692'si (\%21) stereodur ve bunların tamamı UrbanSound8K'dan gelmektedir. Bu klipler kanal ortalamasıyla tek kanala indirilir. Alandaki yaygın referans modeller (VGGish, YAMNet) de 16 kHz tek kanallı girdi beklemektedir~\cite{hershey2017}.
+
+Tek kanala indirmenin bilinen riskleri ve bu projedeki karşılıkları şunlardır:
+\begin{itemize}
+\item \emph{Yön bilgisi kaybolur.} İki kanal arasındaki zaman ve seviye farkı sesin geldiği yönü verir. Projede konum bulma yoktur. İleride ``silah sesi hangi yönden geldi'' gibi bir özellik istenirse çok kanallı kayıt ve ayrı bir yöntem gerekir.
+\item \emph{Faz iptali.} İki kanal ters fazlıysa ortalama bazı frekansları zayıflatabilir. Doğal ortam kayıtlarında nadirdir ve yalnızca UrbanSound8K'nın stereo dosyalarını ilgilendirir.
+\item \emph{Çok mikrofon kazancı yoktur.} Çok mikrofonlu sistemler (hüzmeleme) gürültüyü bastırabilir. Bu projenin gürültü deneyleri tek mikrofonlu, en zor durumu ölçer; bu da sonuçları temkinli kılar.
+\end{itemize}
+Prototipe stereo bir dosya yüklenirse aynı kanal ortalaması uygulanır; kullanıcının dosya biçimiyle uğraşması gerekmez.
+
+\altaltbaslik{Klip süresinin seçimi}
+\label{sec:sure}
+
+Literatürde iki ayrı süre söz konusudur: veri setindeki klip süresi ve modelin bir seferde gördüğü analiz penceresi. Uzun klipler genellikle kısa pencerelere bölünür ve pencere kararları birleştirilir. Tablo~\ref{tab:klip_sure} ve Tablo~\ref{tab:pencere} bu iki süreyi özetlemektedir.
+
+\begin{table}[H]
+\centering
+\caption{Veri setlerindeki klip süreleri}
+\label{tab:klip_sure}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+Veri seti & Klip süresi & Not \\
+\midrule
+ESC-50~\cite{piczak2015} & 5 s (sabit) & Projede kullanılıyor \\
+UrbanSound8K~\cite{salamon2014} & En fazla 4 s & Projede kullanılıyor \\
+FSD50K~\cite{fonseca2022} & 0,3--30 s & Projede kullanılıyor \\
+AudioSet~\cite{gemmeke2017} & 10 s & YouTube kesitleri \\
+DCASE 2017 Görev 2~\cite{mesaros2017} & 30 s karışımlar & Cam kırılması ve silah sesi içerir \\
+MIVIA Audio Events~\cite{foggia2015} & Uzun kayıtlar; olay ortalaması cam $\approx$ 1,4 s, silah $\approx$ 0,5 s, çığlık $\approx$ 1,3 s & Veri seti tablosundan hesaplandı; projede erişilemedi \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Modellerin analiz pencereleri}
+\label{tab:pencere}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Model & Pencere & Uzun klip nasıl işleniyor? \\
+\midrule
+Piczak CNN~\cite{piczak2015cnn} & 41 çerçeve ($\approx$ 0,95 s) ve 101 çerçeve ($\approx$ 2,3 s) & Parçalara bölünür, parça tahminleri oylanır \\
+SB-CNN~\cite{salamon2017} & 128 çerçevelik ($\approx$ 3 s) parçalar & Eğitimde rastgele parça, testte parçaların ortalaması \\
+VGGish / YAMNet~\cite{hershey2017} & 0,96 s & 0,96 s'lik pencerelere bölünür \\
+PANNs~\cite{kong2020} & 10 s & AudioSet klibinin tamamı \\
+AST~\cite{gong2021} & 1024 çerçeve ($\approx$ 10 s) & AudioSet klibinin tamamı \\
+1B CNN~\cite{abdoli2019} & Kısa ham dalga pencereleri & Kayan pencere; her uzunlukta ses \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Bu projede 2 saniyelik klip seçilmiştir. Gerekçeleri şunlardır: (i) Tehlikeli olaylar kısadır; MIVIA'daki ortalamalara göre silah sesi yarım saniye, cam kırılması ve çığlık 1,5 saniyenin altında sürmektedir. 2 saniye en uzun ortalama olayı ve çevresindeki bağlamı içine alır. (ii) 10 saniye gibi uzun bir pencerede kısa bir silah sesi pencerenin küçük bir bölümünü kaplar ve normal sesler içinde kaybolur. (iii) 2 saniye, literatürdeki kısa pencerelerle (0,96 s, 2,3 s, 3 s) aynı aralıktadır. (iv) Kullanılan üç veri setinin hepsinden 2 saniye kesilebilir; UrbanSound8K'nın en fazla 4 saniyelik kliplerinde bile pencere seçimi için yer kalır. (v) 2 saniye 16 kHz'de 32\,000 örnek ve 101 log-Mel çerçevesi eder. Bu boyut CNN'i küçük tutar ve prototipin gerçek zamana yakın çalışmasını kolaylaştırır.
+
+\altaltbaslik{Uzun kayıtların işlenmesi}
+\label{sec:uzun}
+
+Modeller 2 saniyelik kliplerle eğitilmektedir; gerçek kullanımda ise dakikalarca süren ve içinde birden fazla olay bulunan bir kayıt gelebilir. Bunun için modeli değiştirmeden önüne ve arkasına işlem ekleyen bir kayan pencere yöntemi tasarlanmıştır. Yöntem, ses olayı tespiti literatüründeki standart akışa dayanır: kısa birimler için olasılık üretilir, olasılıklar eşiklenir ve ardışık aktif birimler tek olay olarak birleştirilir~\cite{mesaros2021}. Klibi parçalara bölüp oylama~\cite{piczak2015cnn} ve kayan pencereyle her uzunlukta sesi işleme~\cite{abdoli2019} aynı fikrin sınıflandırmadaki örnekleridir.
+\begin{enumerate}
+\item \textbf{Normalizasyon:} Kayıt, eğitimdeki gibi bölünmeden önce bir kez tepe değerine göre normalize edilir. Her pencereyi ayrı normalize etmek sessiz pencereleri yapay olarak yükseltir ve yanlış alarma yol açar.
+\item \textbf{Pencereleme:} 2 saniyelik pencere, 1 saniyelik kaydırma (\%50 örtüşme). Bu seçimle 1 saniyeden kısa her olay en az bir pencerenin tamamen içine düşer. Son parça kısaysa eğitimdeki gibi sessizlikle tamamlanır.
+\item \textbf{Enerji kapısı:} Neredeyse sessiz pencereler modele verilmeden ``normal'' sayılır. Bu hem hesabı azaltır hem de sessizlikte yanlış alarmı önler. Eşik, ikinci dönemde doğrulama verisiyle belirlenecektir.
+\item \textbf{Pencere sınıflandırma:} Her pencere için eğitimdeki öznitelik ve model aynen çalışır ve dört sınıf olasılığı elde edilir.
+\item \textbf{Karar ve birleştirme:} Bir tehlike sınıfının olasılığı eşiği (başlangıçta 0,5; doğrulamayla ayarlanacak) geçerse pencere o sınıf için aktif sayılır. Aynı sınıfın ardışık aktif pencereleri tek olay olarak birleştirilir; olayın başlangıcı ilk pencerenin başı, bitişi son pencerenin sonudur ve güven olarak en yüksek olasılık raporlanır.
+\item \textbf{Çıktı:} Zamanlı olay listesi (örneğin ``00:12--00:15 silah, güven 0,93'') ve zaman ekseninde sınıf olasılıklarını gösteren bir grafik.
 \end{enumerate}
+Bir dakikalık kayıt 59 pencere eder. SVM için pencere başına öznitelik ve tahmin milisaniyeler sürer; küçük CNN de işlemci üzerinde rahatça çalışır. Yöntem bu dönem tasarım kararı olarak belgelenmiştir; gerçekleştirilmesi ve test edilmesi ikinci döneme planlanmıştır (Bölüm~5). Test için test katlarındaki tehlike klipleri, gürültü havuzundan alınan uzun arka plan kayıtlarının içine bilinen zamanlarda yerleştirilecek ve olay tabanlı ölçütler~\cite{mesaros2016} hesaplanacaktır.
 
 \altaltbaslik{Öznitelik çıkarma}
 
@@ -62,7 +186,7 @@ Burada $M_k$, $k$-ıncı Mel filtresi ve $\varepsilon = 10^{-10}$'dur. Mel ölç
 
 \textbf{MFCC istatistik vektörü (SVM girdisi).} Log-Mel enerjilerine ayrık kosinüs dönüşümü uygulanarak her çerçeve için 40 MFCC katsayısı hesaplanır~\cite{davis1980}; ardından katsayıların zamana göre birinci türevi (delta) alınır. SVM sabit uzunlukta girdi beklediğinden, her katsayının ve deltasının klip boyunca ortalaması ve standart sapması birleştirilerek $40 \times 4 = 160$ boyutlu bir vektör elde edilir. Bu temsil zaman sırasını büyük ölçüde kaybeder; Bölüm~\ref{sec:dolgu}'de görüleceği üzere bu özellik, SVM'nin dolgu kaynaklı bir kestirmeye daha açık olmasının olası nedenidir.
 
-Öznitelikler bir kez hesaplanıp diske kaydedilmektedir (3232 klip için MFCC vektörleri yaklaşık 2~MB, log-Mel spektrogramları yaklaşık 84~MB). Önbellek dosyalarının adı dolgu yöntemini de içerir (\texttt{clean\_repeat\_mfcc.npy} gibi); bu sayede farklı ön işlemeyle üretilmiş bir önbelleğin yanlışlıkla okunması engellenir.
+Öznitelikler bir kez hesaplanıp diske kaydedilmektedir (3232 klip için MFCC vektörleri yaklaşık 2~MB, log-Mel spektrogramları yaklaşık 84~MB). Önbellek dosyalarının adı dolgu yöntemini de içerir (sessizlik dolgusu için \texttt{clean\_mfcc.npy}, tekrar dolgusu için \texttt{clean\_repeat\_mfcc.npy}); bu sayede farklı ön işlemeyle üretilmiş bir önbelleğin yanlışlıkla okunması engellenir.
 
 \altaltbaslik{Sınıflandırma modelleri}
 
@@ -96,7 +220,7 @@ CNN, ağırlıklı çapraz entropi kaybı ile eğitilir:
 \mathcal{L} = -\frac{1}{B}\sum_{i=1}^{B} w_{y_i} \log \frac{e^{z_{i,y_i}}}{\sum_{c=1}^{4} e^{z_{i,c}}}, \qquad w_c = \frac{n}{4\, n_c}
 \label{eq:ce}
 \end{equation}
-Burada $z_{i,c}$, $i$-inci örnek için $c$ sınıfının logit değeri, $n_c$ eğitimdeki $c$ sınıfı örnek sayısı ve $n$ toplam örnek sayısıdır. Az örnekli sınıfların (özellikle çığlık) hataları böylece daha fazla cezalandırılır. Optimizasyon AdamW~\cite{loshchilov2019} ile (öğrenme hızı $10^{-3}$, ağırlık azaltma $10^{-3}$, kosinüs öğrenme hızı çizelgesi, en fazla 40 epoch, yığın boyutu 32) yapılır. Her epoch sonunda doğrulama katındaki makro F1 ölçülür; en iyi epoch'un ağırlıkları saklanır ve 8 epoch boyunca iyileşme olmazsa eğitim erken durdurulur. Eğitim sırasında veri artırma olarak spektrogram zaman ekseninde $\pm 20$ çerçeve ($\pm 0{,}4$ s) ve frekans ekseninde $\pm 2$ Mel bandı dairesel olarak kaydırılır; frekans kaydırma, ara raporda planlanan perde değiştirmenin hesaplama açısından ucuz bir yaklaşığıdır. Veri artırmada bilinçli olarak gürültü \emph{kullanılmamıştır}: gürültü eklenmiş örneklerle eğitilen bir model, gürültü deneylerinde haksız bir avantaj elde eder ve iki modelin gürültüye dayanıklılığı adil biçimde karşılaştırılamaz.
+Burada $z_{i,c}$, $i$-inci örnek için $c$ sınıfının logit değeri, $n_c$ eğitimdeki $c$ sınıfı örnek sayısı ve $n$ toplam örnek sayısıdır. Az örnekli sınıfların (özellikle çığlık) hataları böylece daha fazla cezalandırılır. Optimizasyon AdamW~\cite{loshchilov2019} ile (öğrenme hızı $10^{-3}$, ağırlık azaltma $10^{-3}$, kosinüs öğrenme hızı çizelgesi, en fazla 40 epoch, yığın boyutu 32) yapılır. Her epoch sonunda doğrulama katındaki makro F1 ölçülür; en iyi epoch'un ağırlıkları saklanır ve 8 epoch boyunca iyileşme olmazsa eğitim erken durdurulur. Birinci dönemde CNN eğitiminde veri artırma kullanılmamaktadır; böylece iki model de yalnızca özgün eğitim klipleriyle eğitilir. Kodda zaman ve frekans ekseninde kaydırmaya dayalı bir veri artırma işlevi hazır bulunmakta, ancak yapılandırmadan kapalı tutulmaktadır. Veri artırma, ikinci dönemde SpecAugment~\cite{park2019} ile birlikte değerlendirilecektir. Veri artırmada gürültü ise bilinçli olarak \emph{kullanılmayacaktır}: gürültü eklenmiş örneklerle eğitilen bir model gürültü deneylerinde haksız bir avantaj elde eder ve iki modelin gürültüye dayanıklılığı adil biçimde karşılaştırılamaz.
 
 \altaltbaslik{Deney düzeni ve veri bölme}
 
@@ -129,6 +253,15 @@ Bu ölçütler, ara raporda tanımlanan başarı kriterlerinin (BK-1--BK-8, BK-1
 \altaltbaslik{Yazılım, donanım ve geliştirme ortamı}
 
 Projenin tamamı Python ile geliştirilmiştir. Ses işleme için librosa~\cite{mcfee2015} ve soundfile, klasik makine öğrenmesi için scikit-learn~\cite{pedregosa2011}, derin öğrenme için PyTorch~\cite{paszke2019}, görselleştirme için Matplotlib, arayüz için Gradio~\cite{abid2019} kullanılmaktadır. Kod GitHub üzerinde tutulmakta; her değişiklik ayrı bir dalda geliştirilip \emph{pull request} ile incelendikten sonra ana dala birleştirilmektedir. Model eğitimi ve deneyler Google Colab ortamında (CNN için NVIDIA T4 GPU) yürütülmekte, veri setleri ve ara çıktılar ekip üyelerinin paylaştığı Google Drive klasöründe saklanmaktadır. Tüm araçlar ücretsiz ve açık kaynaktır; harici bir API veya veritabanı kullanılmamaktadır.
+
+Şekil~\ref{fig:sistem}, yazılımın hangi ortamlarda çalıştığını ve bileşenlerin birbirine nasıl bağlandığını göstermektedir. Colab, kodu GitHub deposundan klonlar ve betikleri çalıştırır. Ham veri ile üretilen öznitelik, model ve sonuç dosyaları Google Drive'da saklandığı için Colab oturumu kapansa da kaybolmaz. Yapılandırma, ön işleme, öznitelik ve gürültü modülleri hem eğitimde hem prototipte aynen kullanılır; ön işleme iki yerde ayrı yazılmadığı için eğitim ile kullanım arasında fark oluşamaz (BK-11). Prototip yerel bilgisayarda çalışır: kullanıcı tarayıcıdan Gradio arayüzüne bir WAV dosyası yükler ve modeli seçer. Sınıflandırma modülü dosyayı ön işler, öznitelik çıkarır, nihai modeli çalıştırır ve dört sınıfın olasılığını, işlem süresini ve spektrogramı döndürür. Kesikli çizilen uzun kayıt modülü (Bölüm~\ref{sec:uzun}) ikinci dönemde eklenecektir.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{sekiller/sekil_sistem_diyagrami.png}
+\caption{Sistem diyagramı: geliştirme ve eğitim ortamı (GitHub, Colab, Drive) ve yerel prototip.}
+\label{fig:sistem}
+\end{figure}
 
 \altbaslik{Kullanılan Teknolojilerin Güvenilirlik, Kararlılık, Hata Toleransı ve Veri Bütünlüğü Açısından Değerlendirilmesi}
 

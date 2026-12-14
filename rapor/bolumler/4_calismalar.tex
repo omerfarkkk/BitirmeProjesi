@@ -31,14 +31,7 @@ FOG-4 & Lisans ve gizlilik & Prototip yerel çalışıyor; lisanslar Bölüm~\re
 
 \altbaslik{Sistem Mimarisi}
 
-Sistem iki ana hat üzerine kurulmuştur (Şekil~\ref{fig:mimari}). Eğitim ve deney hattı veri setlerini okuyup modelleri eğitir ve değerlendirir. Kullanım hattı (prototip) ise kullanıcının yüklediği bir ses dosyasını sınıflandırır. İki hattı birbirine bağlayan tek öğe, eğitim sonunda kaydedilen model dosyasıdır. Kullanım hattının ön işleme ve öznitelik çıkarma için eğitimle \emph{aynı kodu} kullanması bilinçli bir tasarım kararıdır. Eğitim ile kullanım arasında ön işlemenin farklılaşması, sınıflandırma sistemlerinde fark edilmesi zor hataların yaygın bir kaynağıdır; tek kod kullanılarak bu hata sınıfı yapısal olarak ortadan kaldırılmıştır (BK-11).
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.85\linewidth]{sekiller/sekil_sistem_mimarisi.png}
-\caption{Sistem mimarisi: eğitim ve deney hattı ile kullanım hattı (prototip). Kesikli oklar yalnızca gürültü deneylerinde kullanılan yolu gösterir.}
-\label{fig:mimari}
-\end{figure}
+Sistemin genel yapısı Bölüm~3'teki üç diyagramla verilmiştir: blok diyagram (Şekil~\ref{fig:blok}), veri akış diyagramı (Şekil~\ref{fig:veri_akisi}) ve sistem diyagramı (Şekil~\ref{fig:sistem}). Sistem iki ana hattan oluşur. Eğitim ve deney hattı veri setlerini okuyup modelleri eğitir ve değerlendirir. Kullanım hattı (prototip) ise kullanıcının yüklediği bir ses dosyasını sınıflandırır. İki hattı birbirine bağlayan tek öğe, eğitim sonunda kaydedilen model dosyasıdır. Kullanım hattının ön işleme ve öznitelik çıkarma için eğitimle \emph{aynı kodu} kullanması bilinçli bir tasarım kararıdır. Eğitim ile kullanım arasında ön işlemenin farklılaşması, sınıflandırma sistemlerinde fark edilmesi zor hataların yaygın bir kaynağıdır; tek kod kullanılarak bu hata sınıfı yapısal olarak ortadan kaldırılmıştır (BK-11).
 
 Ara raporda tanımlanan sekiz modülün her biri ayrı bir Python dosyası olarak gerçekleştirilmiştir (Tablo~\ref{tab:moduller}). Modüller birbirleriyle yalnızca iyi tanımlanmış dosyalar (\texttt{metadata.csv}, öznitelik önbelleği, model dosyası) üzerinden haberleşir. Bu sayede ekip üyeleri farklı modüller üzerinde aynı anda çalışabilmiş, örneğin CNN üzerindeki değişiklikler SVM koduna dokunmadan yapılabilmiştir.
 
@@ -129,12 +122,12 @@ Toplam & 660 & 631 & 666 & 668 & 607 & 3232 \\
 \label{fig:pencere}
 \end{figure}
 
-Şekil~\ref{fig:ornekler}, her sınıftan bir klibin ön işleme sonrası dalga biçimini, CNN'in girdisi olan log-Mel spektrogramını ve SVM vektörünün hesaplandığı MFCC katsayılarını göstermektedir. Silah sesindeki geniş bantlı ani enerji, cam kırılmasındaki yüksek frekanslı dikey çizgiler ve çığlıktaki harmonik eğriler spektrogramlarda açıkça ayırt edilebilmektedir. Şekildeki cam ve çığlık örnekleri, dolgu yönteminin değiştirilmesinden önce, sessizlik dolgusuyla üretilmiştir. Bu örneklerde spektrogramın sağ yarısının tamamen siyah olması Bölüm~\ref{sec:dolgu}'deki analizin çıkış noktası olmuştur.
+Şekil~\ref{fig:ornekler}, her sınıftan bir klibin ön işleme sonrası dalga biçimini, CNN'in girdisi olan log-Mel spektrogramını ve SVM vektörünün hesaplandığı MFCC katsayılarını göstermektedir. Silah sesindeki geniş bantlı ani enerji, cam kırılmasındaki yüksek frekanslı dikey çizgiler ve çığlıktaki harmonik eğriler spektrogramlarda açıkça ayırt edilebilmektedir. Cam ve çığlık örneklerinde spektrogramın sağ yarısı, 2 saniyeden kısa olan klibe eklenen sessizlik nedeniyle tamamen siyahtır. Bu gözlem Bölüm~\ref{sec:dolgu}'deki analizin çıkış noktası olmuştur.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{sekiller/sekil_sinif_ornekleri.png}
-\caption{Her sınıftan bir örnek: dalga biçimi, log-Mel spektrogram ve MFCC katsayıları (sessizlik dolgulu ilk sürüm).}
+\caption{Her sınıftan bir örnek: dalga biçimi, log-Mel spektrogram ve MFCC katsayıları (kısa kliplerde sessizlik dolgusu).}
 \label{fig:ornekler}
 \end{figure}
 
@@ -203,7 +196,7 @@ Model & Ölçüt & \makecell{Sessizlik\\dolgusu} & \makecell{Tekrar\\dolgusu} & 
 \item \textbf{Olası açıklama.} SVM'ye verilen MFCC vektörü, katsayıların klip boyunca ortalaması ve standart sapmasından oluşur. Klibin yarısı sessizlik olduğunda bu istatistikler belirgin biçimde kayar, sessizlik oranı vektörde tek bir yön gibi okunabilir hâle gelir. CNN ise yerel zaman-frekans desenlerini öğrenir ve global ortalama havuzlama ile birleştirir; sessiz bölgeler bu desenlere katkı yapmaz. Bu açıklama bir hipotezdir ve doğrulanması gelecek çalışmalar arasındadır.
 \end{itemize}
 
-\textbf{Karar.} Ön işlemede kısa kayıtlar için \emph{tekrar dolgusu} kullanılmasına karar verilmiştir. Bu yöntem SVM'deki kestirmeyi ortadan kaldırmakta, CNN'in başarısında anlamlı bir değişime yol açmamakta, iki modelin aynı ön işlemeyle adil biçimde karşılaştırılmasını sağlamakta ve gerçek kullanımdaki kayıtlara daha yakın bir girdi üretmektedir. Karar kodda yalnızca bir yapılandırma değeriyle uygulanmıştır. Önbellek ve model dosyalarının adı ve içeriği dolgu yöntemini kaydettiği için eski ayarla üretilmiş bir dosyanın yanlışlıkla kullanılması engellenmiştir.
+\textbf{Karar.} Danışmanla birlikte \emph{sessizlik dolgusunun} korunmasına karar verilmiştir. Gerçek kullanıma en yakın ölçü dolgusuz kliplerdir: bu kliplerin sesi iki yöntemde de birebir aynıdır ve uzun kayıtların işlenmesinde (Bölüm~\ref{sec:uzun}) pencerelerin neredeyse hiçbiri dolgu içermez. Dolgusuz kliplerde sessizlikle eğitilen SVM, tekrar dolgusuyla eğitilene göre beş turun beşinde daha başarılıdır (\%77,1'e karşı \%74,4). Tekrar dolgusunun kısa bir olayı yapay biçimde ritmik hâle getirerek öğrenmeye zarar veriyor olabileceği düşünülmektedir; bu bir hipotezdir ve ölçülmemiştir. Sessizlik dolgusunun yarattığı kestirme etkisini görünür kılmak için tüm sonuç tablolarında dolgusuz kliplerdeki doğruluk ayrıca raporlanmaktadır. Kestirmenin kaynağını kapatırken sessizlik dolgusunun avantajını koruyan bir alternatif, yani SVM'nin MFCC istatistiklerinin yalnızca klibin gerçek ses bölümünden hesaplanması, ikinci döneme bırakılmıştır. Önbellek ve model dosyalarının adı ve içeriği dolgu yöntemini kaydettiği için farklı ayarla üretilmiş bir dosyanın yanlışlıkla kullanılması engellenmiştir.
 
 \altbaslik{İlk Model Sonuçları}
 \label{sec:ilk_sonuc}
@@ -343,7 +336,7 @@ Aynı Freesound kaydı farklı veri setlerinde bulunabiliyordu (sızıntı riski
 Metadata dosyasında mutlak yollar vardı; dosya başka bilgisayarda ve Colab'da çalışmıyordu. & Yolların veri klasörüne göre göreli saklanması. \\
 Uzun kayıtlarda pencere seçimi yavaştı (30 s klipte \textasciitilde 3 s). & Kümülatif toplamla doğrusal zamanlı hesaplama (\textasciitilde 3 ms), eşdeğerlik testi. \\
 Kısa olaylarda klip gücüne göre hesaplanan SNR gerçek değeri olduğundan düşük gösteriyordu. & SNR'nin yalnızca aktif çerçeveler üzerinden tanımlanması. \\
-Sessizlik dolgusu sınıflara eşit dağılmıyordu; SVM bu ipucunu kullandı. & Kestirme testi tasarlandı; tekrar dolgusuna geçildi (Bölüm~\ref{sec:dolgu}). \\
+Sessizlik dolgusu sınıflara eşit dağılmıyordu; SVM bu ipucunu kullandı. & Kestirme testi tasarlandı; dolgusuz kliplerdeki doğruluk ayrıca raporlanıyor (Bölüm~\ref{sec:dolgu}). \\
 Ön işleme ayarı değişince eski öznitelik önbelleği sessizce okunabiliyordu. & Önbellek ve model dosyalarının ön işleme ayarını taşıması; uyumsuzlukta açık hata. \\
 Colab oturumlarının kesilmesi. & Epoch başına kontrol noktası; tur sonuçlarının ayrı kaydı ve kaldığı yerden devam. \\
 \bottomrule

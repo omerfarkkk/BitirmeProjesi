@@ -21,45 +21,6 @@ SRC = HERE / "kaynak"
 OUT.mkdir(exist_ok=True)
 
 
-def mimari():
-    dot = r'''
-digraph G {
-  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=11, nodesep=0.35, ranksep=0.3, pad=0.15, newrank=true];
-  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, fillcolor="#eef3fb", color="#4a6fa5"];
-  edge  [color="#555555", arrowsize=0.7, fontname="DejaVu Sans", fontsize=8];
-
-  subgraph cluster_egitim {
-    label="Eğitim ve deney hattı"; style="rounded,dashed"; color="#888888"; fontsize=11;
-    veri   [label="Veri setleri\nESC-50 · UrbanSound8K\nFSD50K", shape=cylinder, fillcolor="#f4f4f4"];
-    vy     [label="1. Veri Yönetimi\n4 sınıfa eşleme\nkayıt bazlı 5 kat\nmetadata.csv"];
-    on     [label="2. Ön İşleme\n16 kHz mono · normalize\n2 sn (tekrar dolgusu)"];
-    gur    [label="3. Gürültü Ekleme\n20 / 10 dB SNR\n(yalnızca test)", fillcolor="#fdf1e6", color="#c07a2c"];
-    oz     [label="4. Öznitelik Çıkarma\nMFCC 160-B · log-Mel 64×101\ndiske önbellek"];
-    egit   [label="5. Model Eğitimi\nSVM (MFCC) · CNN (log-Mel)\ndoğrulama katında seçim"];
-    deg    [label="6. Değerlendirme\nmetrikler · karışıklık matrisi\nSNR–F1 · BK kontrolü"];
-    veri -> vy -> on -> oz -> egit -> deg;
-    on -> gur [style=dashed, label=" test katı"];
-    gur -> oz [style=dashed];
-    {rank=same; on; gur}
-  }
-  model [label="Kayıtlı model\n(svm_final / cnn_final)", shape=note, fillcolor="#fffbe6", color="#b59b00"];
-  egit -> model;
-
-  subgraph cluster_kullanim {
-    label="Kullanım hattı (prototip)"; style="rounded,dashed"; color="#888888"; fontsize=11;
-    kul  [label="Kullanıcı\nWAV dosyası", shape=ellipse, fillcolor="#f4f4f4"];
-    ui   [label="8. Kullanıcı Arayüzü\n(Gradio, yerel)"];
-    sin  [label="7. Sınıflandırma\naynı ön işleme ve\nöznitelik kodu"];
-    sonuc[label="Sınıf · güven skoru\nolasılıklar · spektrogram", shape=box, fillcolor="#e9f6ec", color="#3c8d50"];
-    kul -> ui -> sin -> sonuc;
-  }
-  model -> sin [label=" yükle"];
-  {rank=same; veri; kul}
-  {rank=same; egit; model}
-}'''
-    subprocess.run(["dot", "-Tpng", "-Gdpi=200", "-o", str(OUT / "sekil_sistem_mimarisi.png")],
-                   input=dot.encode(), check=True)
-
 
 def gantt():
     # Ara rapordaki iş paketleri; İP-1 ve İP-2'nin bitmiş kısmı "tamamlandı" olarak gösterilir.
@@ -75,7 +36,8 @@ def gantt():
         ("İP-4 Gürültü testleri ve dayanıklılık", date(2027, 3, 11), date(2027, 3, 31), "plan"),
         ("İP-5 Prototip geliştirme ve raporlama", date(2027, 3, 20), date(2027, 4, 15), "plan"),
         ("  5a Prototip testleri (BK-9 – BK-12)", date(2027, 3, 25), date(2027, 4, 10), "plan"),
-        ("  5b Bitirme II raporu", date(2027, 3, 20), date(2027, 4, 15), "plan"),
+        ("  5b Uzun kayıt modülü ve testleri", date(2027, 3, 20), date(2027, 4, 10), "plan"),
+        ("  5c Bitirme II raporu", date(2027, 3, 20), date(2027, 4, 15), "plan"),
     ]
     colors = {"done": "#7a9cc6", "partial": "#7a9cc6", "plan": "#f0a35e"}
     fig, ax = plt.subplots(figsize=(9.5, 4.2))
@@ -183,9 +145,93 @@ def gurultu():
         out.paste(i.convert("RGB"), (x, 0)); x += i.width
     out.save(OUT / "sekil_cm_cnn_temiz_10db.png")
 
+DOT_BASE = """
+  graph [fontname="DejaVu Sans", fontsize=11, pad=0.15];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, fillcolor="#eef3fb", color="#4a6fa5"];
+  edge  [color="#555555", arrowsize=0.7, fontname="DejaVu Sans", fontsize=8.5];
+"""
+
+
+def _dot(src, name):
+    subprocess.run(["dot", "-Tpng", "-Gdpi=200", "-o", str(OUT / name)], input=src.encode(), check=True)
+
+
+def blok_diyagram():
+    _dot(r"""digraph G { rankdir=TB; nodesep=0.5; ranksep=0.28;""" + DOT_BASE + r"""
+  giris [label="Ses dosyası (WAV, herhangi biçim)", shape=ellipse, fillcolor="#f4f4f4"];
+  on    [label="Ön işleme\nmono · 16 kHz · tepe normalizasyonu\n2 sn pencere (sessizlik dolgusu)"];
+  gur   [label="Gürültü ekleme\n20 / 10 dB SNR\n(yalnızca test)", fillcolor="#fdf1e6", color="#c07a2c", style="rounded,filled,dashed"];
+  stft  [label="STFT (Hann 64 ms, adım 20 ms)"];
+  mel   [label="Mel süzgeç bankası (64 bant, 20–8000 Hz) + log (dB)"];
+  mfcc  [label="MFCC (40) + Δ\nortalama, std\n→ 160 boyut"];
+  s1    [label="Standardizasyon\n(eğitim katından)"];
+  svm   [label="SVM\nRBF çekirdek\n+ Platt olasılık", fillcolor="#e3ebf7"];
+  lm    [label="Log-Mel\n64 × 101"];
+  s2    [label="Standardizasyon\n(eğitim katından)"];
+  cnn   [label="CNN\n4 evrişim bloğu\n+ softmax", fillcolor="#e3ebf7"];
+  olas  [label="4 sınıf olasılığı: silah · cam · çığlık · normal"];
+  karar [label="Karar: en olası sınıf + güven skoru", fillcolor="#e9f6ec", color="#3c8d50"];
+  giris -> on -> stft -> mel;
+  on -> gur [style=dashed]; gur -> stft [style=dashed];
+  mel -> mfcc [xlabel="klasik ML  "]; mfcc -> s1 -> svm -> olas;
+  mel -> lm [xlabel="  derin öğrenme"]; lm -> s2 -> cnn -> olas;
+  olas -> karar;
+  {rank=same; mfcc; lm} {rank=same; s1; s2} {rank=same; svm; cnn} {rank=same; on; gur}
+}""", "sekil_blok_diyagram.png")
+
+
+def veri_akis():
+    _dot(r"""digraph G { rankdir=TB; nodesep=0.35; ranksep=0.32;""" + DOT_BASE + r"""
+  node [width=2.6];
+  ham   [label="1. Ham veri (Google Drive: bitirme_veri)\nESC-50 · UrbanSound8K · FSD50K (seçilmiş 3394 klip)", shape=cylinder, fillcolor="#f4f4f4"];
+  dm    [label="2. data_manager.py\netiket eşleme · belirsiz etiketleri dışlama\nnormal sınıfta alt tür kotası · Freesound kimliğiyle gruplu 5 kat"];
+  meta  [label="metadata.csv (3232 klip, kat)\nnoise_pool.csv (2240 gürültü)", shape=note, fillcolor="#fffbe6", color="#b59b00"];
+  oz    [label="3. preprocess.py + features.py (+ noise.py)\nön işleme · MFCC / log-Mel · gürültülü koşullar"];
+  npy   [label="öznitelik önbelleği (.npy)\nclean · snr20 · snr10", shape=note, fillcolor="#fffbe6", color="#b59b00"];
+  egit  [label="4. train_svm.py / train_cnn.py\ntur r: test = kat r, doğrulama = kat r+1, eğitim = kalan 3 kat\nseçim: doğrulama makro F1"];
+  mod   [label="models/\nsvm_fold0–4 · cnn_fold0–4 · *_final", shape=note, fillcolor="#fffbe6", color="#b59b00"];
+  deg   [label="5. evaluate.py\n2 model × temiz / 20 dB / 10 dB × 5 tur"];
+  res   [label="results/\nrapor.md · summary.csv · karışıklık matrisleri · SNR–F1", shape=note, fillcolor="#e9f6ec", color="#3c8d50"];
+  pro   [label="Prototip (app.py)", shape=ellipse, fillcolor="#f4f4f4"];
+  ham -> dm -> meta -> oz -> npy -> egit -> mod -> deg -> res;
+  mod -> pro [label=" nihai model", style=dashed];
+}""", "sekil_veri_akisi.png")
+
+
+def sistem_diyagrami():
+    _dot(r"""digraph G { rankdir=LR; nodesep=0.3; ranksep=0.55; compound=true;""" + DOT_BASE + r"""
+  subgraph cluster_gh { label="GitHub"; style="rounded"; color="#888888";
+    repo [label="Kod deposu\ndallar · pull request\nsrc/ · notebooks/ · tests/"]; }
+  subgraph cluster_colab { label="Google Colab (T4 GPU)"; style="rounded"; color="#888888";
+    nb [label="Notebook'lar\n02 · 03 · 04 · 05"];
+    mods [label="Ortak modüller\nconfig · preprocess\nfeatures · noise"];
+    tr [label="Eğitim ve değerlendirme\ntrain_svm · train_cnn\nevaluate"];
+    nb -> mods -> tr; }
+  subgraph cluster_drive { label="Google Drive"; style="rounded"; color="#888888";
+    veri [label="bitirme_veri\nESC-50 · UrbanSound8K · FSD50K", shape=cylinder, fillcolor="#f4f4f4"];
+    cal  [label="bitirme_calisma\nfeatures · models · results", shape=cylinder, fillcolor="#f4f4f4"]; }
+  subgraph cluster_yerel { label="Yerel bilgisayar (prototip)"; labeljust="l"; style="rounded"; color="#888888";
+    tar  [label="Tarayıcı\nWAV yükleme", shape=ellipse, fillcolor="#f4f4f4"];
+    app  [label="app.py\nGradio arayüzü"];
+    cls  [label="classify.py\naynı ortak modüller"];
+    nm   [label="models/\nsvm_final · cnn_final", shape=note, fillcolor="#fffbe6", color="#b59b00"];
+    uzun [label="Uzun kayıt modülü\n(2. dönem)", style="rounded,dashed", fillcolor="#ffffff"];
+    tar -> app -> cls; nm -> cls; app -> uzun [style=dashed]; uzun -> cls [style=dashed];
+    sonuc [label="Sınıf · güven · olasılıklar\nspektrogram · süre", fillcolor="#e9f6ec", color="#3c8d50"];
+    cls -> sonuc; }
+  repo -> nb [label=" klonla"];
+  veri -> tr [label=" oku"];
+  tr -> cal [label=" yaz / oku"];
+  repo -> app [label=" git pull"];
+  cal -> nm [label=" nihai model"];
+}""", "sekil_sistem_diyagrami.png")
+
+
 
 if __name__ == "__main__":
-    mimari()
+    blok_diyagram()
+    veri_akis()
+    sistem_diyagrami()
     gantt()
     dolgu_svm_cnn()
     gurultu()
