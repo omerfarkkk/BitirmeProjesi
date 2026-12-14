@@ -64,10 +64,10 @@ Hiçbir sayı elle yazılmadı. Tamamı `kaynak/` altındaki deney çıktıları
 
 ## Kaynakça notu
 
-`referanslar.bib`, ara raporun 10 kaynağına ek olarak raporda gerçekten atıf yapılan kaynakları içerir
-(veri setleri, yöntemler, standartlar, klip süresi ve uzun kayıt bölümündeki modeller). Fatıma'nın
-40 kaynaklık literatür listesiyle birleştirirken aynı çalışmanın iki farklı anahtarla girmemesine
-dikkat edin (ör. `mcfee2015`, `pedregosa2011`, `paszke2019`, `abdoli2019`, `mesaros2016`, `mesaros2021`).
+`referanslar.bib` 52 kaynak içerir ve hepsine metinde atıf vardır: ara raporun 10 çalışması,
+`literatur_taramasi_duzenlenmis.docx` dosyasındaki 13 çalışma, danışman belgesinin literatür genişletmesindeki
+yeni kaynaklar, veri setleri, yöntemler, araçlar ve standartlar. Literatür bölümü (2. bölüm) bu iki belgenin
+birleştirilmesiyle yazıldı.
 
 ## Önizlemeyi derleme
 
