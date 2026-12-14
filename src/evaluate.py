@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import config as C
-from .data_manager import load_meta, load_noise_pool, split_indices
+from .data_manager import clip_durations, load_meta, load_noise_pool, split_indices
 from .features import build_cache
 from .noise import mix_at_snr
 from .preprocess import load_audio
@@ -49,6 +49,8 @@ def main():
     meta = load_meta()
     y = meta["label"].map(C.CLASS_TO_IDX).to_numpy()
     noise_paths = load_noise_pool()
+    # Kısa (2 sn'den kısa) klipler dolgu alır. Gerçek kullanıma en yakın ölçü dolgusuz kliplerdeki doğruluktur.
+    padded = (clip_durations(meta) < C.CLIP_SECONDS).to_numpy()
     rows = []
     for snr in C.SNR_CONDITIONS:
         if snr is not None and not noise_paths:
@@ -71,6 +73,8 @@ def main():
                     check_pad(info, p)
                     pred = predict_logits(m, normalize(L[te], info["mean"], info["std"])).argmax(1)
                 met = compute_metrics(y[te], pred)
+                for name, mask in [("dolgulu", padded[te]), ("dolgusuz", ~padded[te])]:
+                    met[f"dogruluk_{name}"] = float((y[te][mask] == pred[mask]).mean()) if mask.any() else float("nan")
                 rows.append({"model": model_name, "condition": cond, "fold": k, **met})
                 print(f"{model_name:3s} {cond:6s} tur{k}: acc={met['accuracy']:.3f} makroF1={met['macro_f1']:.3f}")
 
@@ -91,11 +95,11 @@ def summarize(df):
     summary.to_csv(C.RESULTS_DIR / "summary.csv", index=False)
 
     # Okunabilir tablo: ortalama ± std
-    lines = ["| Model | Kosul | Dogruluk | Makro F1 | " + " | ".join(f"Duyarlilik {c}" for c in C.DANGER_CLASSES) + " | Normal->tehlike |",
-             "|" + "---|" * (5 + len(C.DANGER_CLASSES))]
+    lines = ["| Model | Kosul | Dogruluk | Dogruluk (dolgusuz) | Makro F1 | " + " | ".join(f"Duyarlilik {c}" for c in C.DANGER_CLASSES) + " | Normal->tehlike |",
+             "|" + "---|" * (6 + len(C.DANGER_CLASSES))]
     for _, r in summary.iterrows():
         cell = lambda m: f"{100 * r[m + '_mean']:.1f} ± {100 * r[m + '_std']:.1f}"
-        lines.append(f"| {r.model.upper()} | {r.condition} | {cell('accuracy')} | {cell('macro_f1')} | "
+        lines.append(f"| {r.model.upper()} | {r.condition} | {cell('accuracy')} | {cell('dogruluk_dolgusuz')} | {cell('macro_f1')} | "
                      + " | ".join(cell(f"recall_{c}") for c in C.DANGER_CLASSES)
                      + f" | {cell('normal_false_alarm')} |")
     table = "\n".join(lines)

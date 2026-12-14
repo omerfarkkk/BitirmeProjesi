@@ -1,5 +1,6 @@
 """Veri Yönetimi ve ön işleme testleri (R2, R3, R4).  Çalıştırma:  pytest -q"""
 import csv
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -88,6 +89,20 @@ def test_noise_pool_relative_and_rebuilt(fake_raw):
     assert D.load_noise_pool() == [str(fake_raw / "noise" / "sokak.wav")]
     (C.META_DIR / "noise_pool.csv").unlink()                            # data_manager atlanmışsa
     assert D.load_noise_pool() == [str(fake_raw / "noise" / "sokak.wav")]
+
+
+def test_clip_durations_cached(fake_raw, tmp_path):
+    import soundfile as sf
+    D.build()
+    meta = D.load_meta()
+    for p in meta["path"]:                                   # dosyaları gerçek WAV yap
+        Path(p).parent.mkdir(parents=True, exist_ok=True)
+        sf.write(p, np.zeros(int(C.SR * 1.5), np.float32), C.SR)
+    d = D.clip_durations(meta)
+    assert np.allclose(d, 1.5) and (C.META_DIR / "sureler.csv").exists()
+    saved = pd.read_csv(C.META_DIR / "sureler.csv")
+    assert not any(str(x).startswith("/") for x in saved["path"])     # göreli yol
+    assert np.allclose(D.clip_durations(meta), 1.5)                  # önbellekten
 
 
 def test_fast_fix_length_matches_convolution():
