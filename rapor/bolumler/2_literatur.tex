@@ -1,0 +1,72 @@
+% ===================== 2. LİTERATÜR VE SAHA ARAŞTIRMASI =====================
+
+\altbaslik{Tehlikeli Ses Olaylarının Tespitine Yönelik Çalışmalar}
+
+Ortam seslerinden tehlikeli olayların tespiti, akustik gözetim (audio surveillance) alanının temel problemlerinden biridir. Alandaki çalışmalar kabaca iki döneme ayrılabilir.
+
+\textbf{Klasik yöntemler.} İlk çalışmalarda elle tasarlanmış akustik öznitelikler, Gauss karışım modelleri (GMM), gizli Markov modelleri (HMM) ve SVM gibi klasik sınıflandırıcılarla birlikte kullanılmıştır. Gerosa ve arkadaşları~\cite{gerosa2007}, çığlık ve silah seslerini gürültülü ortamlarda ayırt etmek için paralel çalışan iki GMM sınıflandırıcısı önermiştir. Foggia ve arkadaşları~\cite{foggia2015} silah sesi, cam kırılması ve çığlık seslerini 5 dB ile 30 dB arasındaki altı farklı SNR seviyesinde test etmiş; kelime çantası (bag-of-words) yaklaşımıyla \%86,7 tanıma oranına ve \%2,6 yanlış pozitif oranına ulaşmıştır. Bu çalışmada yayımlanan MIVIA Audio Events veri seti sonraki birçok çalışmada ortak kıyas noktası olmuştur. Çalışma, tehlike sınıflarının bu projeyle birebir örtüşmesi ve gürültüyü sistematik bir değişken olarak ele alması bakımından projemiz için en yakın referanstır.
+
+\textbf{Derin öğrenme yöntemleri.} Son yıllarda alan ağırlıklı olarak derin öğrenmeye kaymıştır. DCASE 2017 yarışmasının nadir ses olaylarının tespiti görevine katılan sistemlerin büyük kısmı CNN, RNN veya CRNN tabanlıdır~\cite{mesaros2017}. Çakır ve Virtanen'in~\cite{cakir2017} CRNN mimarisi bu görevde \%91 F-skoru elde etmiştir. Salamon ve Bello~\cite{salamon2017}, Mel spektrogram girdili bir CNN ile çevresel sesleri sınıflandırmış ve veri artırmanın başarıyı belirgin biçimde artırdığını göstermiştir. Colangelo ve arkadaşları~\cite{colangelo2017}, MIVIA veri seti üzerinde hiyerarşik bir RNN ile Foggia ve arkadaşlarının sonuçlarını geride bırakmıştır. Daha yeni çalışmalardan Momynkulov ve arkadaşları~\cite{momynkulov2023} CNN ve RNN'yi birleştiren bir modelle silah sesi, cam kırılması, çığlık ve patlamanın da bulunduğu sekiz tehlikeli kentsel ses sınıfında, kullanılan veri setine göre yaklaşık \%92 ve \%95 doğruluk raporlamıştır; bu çalışmada sınıflandırmadan önce veri setindeki gürültüler giderilmiştir. Smailov ve arkadaşları~\cite{smailov2023} MFCC öznitelikleri üzerinde çalışan bir CNN-RNN yöntemiyle yaklaşık \%92 doğruluk elde etmiş, arka plan gürültüsünü ve yüksek hesaplama maliyetini yöntemin sınırlılıkları olarak belirtmiştir. Fime ve arkadaşları~\cite{fime2024} farklı CNN mimarilerini ve gürültü azaltma tekniklerini karşılaştırmış; InceptionV3 modeli ile Noisereduce yönteminin birlikte kullanılmasıyla \%95,51 doğruluk elde etmiştir.
+
+\textbf{Laboratuvar ile gerçek ortam arasındaki fark.} Arslan~\cite{arslan2022}, sesler ortamda çalınıp mikrofonla yeniden kaydedildiğinde yankılanma ve mikrofon mesafesi nedeniyle tespit başarısının ciddi biçimde düştüğünü göstermiştir. Bu bulgu, temiz veri setlerinde elde edilen yüksek başarı oranlarının gerçek ortama doğrudan aktarılamayacağına ve gürültü ile kayıt koşullarının ayrı bir değişken olarak incelenmesi gerektiğine işaret etmektedir.
+
+\altbaslik{Çalışmaların Karşılaştırılması}
+
+Tablo~\ref{tab:literatur}, incelenen çalışmaları yöntem, girdi temsili, veri ve gürültü değerlendirmesi açısından karşılaştırmaktadır. Tabloda ``--'' ile gösterilen hücreler, ilgili bilginin bu karşılaştırmanın kapsamı dışında kaldığını belirtir.
+
+\begin{table}[H]
+\centering
+\caption{İncelenen çalışmaların karşılaştırılması}
+\label{tab:literatur}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{1.8cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.2cm}@{}}
+\toprule
+Çalışma & Yöntem & Girdi & Sınıflar / veri & Gürültü değerlendirmesi & Bildirilen sonuç \\
+\midrule
+Gerosa vd.~\cite{gerosa2007} & 2$\times$GMM & akustik öznitelik & çığlık, silah & gürültülü ortam & -- \\
+Foggia vd.~\cite{foggia2015} & kelime çantası & akustik öznitelik & silah, cam, çığlık; MIVIA & 6 SNR seviyesi (5--30 dB) & \%86,7 tanıma, \%2,6 YP \\
+Çakır, Virtanen~\cite{cakir2017} & CRNN & log-Mel bant enerjisi & DCASE 2017 nadir olaylar & -- & \%91 F-skoru \\
+Salamon, Bello~\cite{salamon2017} & CNN & Mel spektrogram & UrbanSound8K & -- & veri artırmayla artış \\
+Colangelo vd.~\cite{colangelo2017} & hiyerarşik RNN & -- & MIVIA & MIVIA SNR seviyeleri & \cite{foggia2015}'ten yüksek \\
+Arslan~\cite{arslan2022} & -- & -- & tehlikeli olaylar & yankı, mikrofon mesafesi & ciddi düşüş \\
+Momynkulov vd.~\cite{momynkulov2023} & CNN+RNN & -- & 8 kentsel tehlike sınıfı & gürültü giderilmiş veri & $\sim$\%92 / $\sim$\%95 doğ. \\
+Smailov vd.~\cite{smailov2023} & CNN-RNN & MFCC & silah, cam, patlama & sınırlılık olarak belirtilmiş & $\sim$\%92 doğ. \\
+Fime vd.~\cite{fime2024} & CNN (InceptionV3) & -- & tehlikeli ortam sesleri & gürültü azaltma karşılaştırması & \%95,51 doğ. \\
+\midrule
+\textbf{Bu proje} & SVM ve CNN & MFCC / log-Mel & silah, cam, çığlık, zor normal; 3 veri seti & aynı test klipleri temiz, 20 ve 10 dB & sınıf bazlı, yanlış alarm, 5 kat ort.$\pm$std \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\altbaslik{Değerlendirme ve Çözüm Boşluğu}
+
+Karşılaştırma sonucunda dört eksik öne çıkmaktadır.
+
+\begin{enumerate}
+\item \textbf{Klasik ve derin yöntemler aynı koşullarda karşılaştırılmamıştır.} İncelenen çalışmalar farklı veri setleri, farklı sınıf tanımları ve farklı test koşulları kullanmaktadır. Örneğin \%86,7 ile \%95,51 gibi değerler aynı problemi ölçmediğinden, ``derin öğrenme klasik yöntemlerden ne kadar iyidir'' sorusu bu sayılardan yanıtlanamaz. Klasik yöntemlerin bu karşılaştırmada hâlâ rekabetçi olup olmadığı ve hangi koşulda geride kaldığı açık bir sorudur.
+\item \textbf{Gürültü çoğunlukla ya hiç incelenmemiş ya da giderilmiştir.} Gürültüyü sistematik bir değişken olarak ele alan çalışma sayısı azdır. Bazı çalışmalarda gürültü sınıflandırmadan önce temizlenmektedir. Oysa gerçek bir uygulamada modelin gürültüyle karşılaşacağı kesindir. İki model türünün gürültü arttıkça \emph{nasıl} bozulduğu doğrudan karşılaştırılmamıştır.
+\item \textbf{Tek bir doğruluk değeri yetersizdir.} Güvenlik uygulamalarında bir tehlikeyi kaçırmak ile yanlış alarm vermek farklı maliyetlere sahiptir. Sınıf bazında duyarlılık ve normal seslerdeki yanlış alarm oranı ancak bazı çalışmalarda ayrıca raporlanmaktadır.
+\item \textbf{Değerlendirme düzeninin güvenilirliği her zaman görünür değildir.} Aynı kayıttan kesilmiş parçaların eğitim ve test kümelerine ayrı düşmesi (veri sızıntısı) ya da modelin sesin içeriği yerine veri hazırlamadan kaynaklanan bir ipucunu öğrenmesi (kestirme öğrenme~\cite{geirhos2020}), sonuçları olduğundan iyi gösterebilir. Bu konuların nasıl ele alındığı yayın metinlerinden her zaman anlaşılamamaktadır.
+\end{enumerate}
+
+\altbaslik{Projenin Farklılaşan Yönleri ve Katkısı}
+
+Bu proje, yukarıdaki boşluklara yönelik olarak şu katkıları hedeflemektedir:
+\begin{itemize}
+\item MFCC tabanlı SVM ile log-Mel tabanlı CNN, aynı klipler, aynı ön işleme, aynı 5 katlı bölme ve aynı test klipleri üzerinde karşılaştırılmaktadır. Fark yalnızca yöntemden kaynaklanabilir.
+\item Gürültü giderilmemekte, kontrollü bir değişken olarak test kliplerine eklenmektedir. Her iki model temiz, 20 dB ve 10 dB koşullarında \emph{birebir aynı} gürültülü kliplerle değerlendirilmektedir.
+\item Sonuçlar sınıf bazında, yanlış alarm oranıyla birlikte ve beş katın ortalaması $\pm$ standart sapması olarak verilmektedir.
+\item Normal sınıf, tehlikeye benzeyen zor örneklerle bilinçli olarak zorlaştırılmıştır. Veri sızıntısına karşı kaynak kayıt bazında (veri setleri arası ortak Freesound kimliğiyle) bölme yapılmaktadır. Ayrıca bu dönem, veri hazırlamadan kaynaklanabilecek kestirmeler için açık bir test tasarlanmış ve uygulanmıştır (Bölüm~\ref{sec:dolgu}).
+\end{itemize}
+
+\altbaslik{Saha Araştırması: Veri Kaynaklarının Teknik İncelemesi}
+
+Proje bir son kullanıcı ürünü değil, karşılaştırmalı bir araştırma prototipi olduğundan kullanıcı anketi veya görüşmesi yapılmamıştır. Bunun yerine saha araştırması, kullanılacak veri kaynaklarının teknik dokümanlarının ve içeriklerinin incelenmesi biçiminde yürütülmüştür. Bu incelemenin tasarım kararlarını doğrudan etkileyen bulguları şunlardır:
+\begin{itemize}
+\item \textbf{Erişim:} MIVIA Audio Events yalnızca başvuruyla verilmektedir. Sitesine Türkiye'den erişilememiş ve başvuruya yanıt alınamamıştır. Bu durum veri planının değiştirilmesine yol açmıştır (Bölüm~3).
+\item \textbf{Lisans:} ESC-50 ve UrbanSound8K ticari olmayan kullanıma (CC BY-NC), FSD50K ise klip bazında farklı Creative Commons lisanslarına tabidir. Bu, projenin akademik amaçla sınırlanmasını gerektirmektedir.
+\item \textbf{Ortak kaynak:} Üç veri seti de Freesound platformundan derlenmiştir. Aynı kayıt birden fazla veri setinde bulunabileceğinden veri setleri arası ortak bir grup kimliği kullanılmıştır.
+\item \textbf{Etiket yapısı:} FSD50K etiketleri hiyerarşiktir ve bir klip birden fazla etiket taşıyabilir. Örneğin havai fişek klipleri ``patlama'' etiketini de taşır. Bu nedenle etiket eşlemesi için belirsizlik kuralları tanımlanmıştır.
+\item \textbf{Kayıt biçimleri:} UrbanSound8K'da dokuz farklı örnekleme hızı ve çoğunlukla stereo kayıtlar bulunması, ön işlemenin biçimden bağımsız olmasını zorunlu kılmıştır. Kayıt sürelerinin sınıflar arasında farklı olması da dolgu yönteminin incelenmesine yol açmıştır.
+\end{itemize}

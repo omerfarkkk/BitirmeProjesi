@@ -1,0 +1,295 @@
+% ===================== 4. GERÇEKLEŞTİRİLEN ÇALIŞMALAR VE ANA TASARIM DENEYİMİ =====================
+
+Bu bölümde Bitirme Çalışması I kapsamında gerçekleştirilen çalışmalar, tasarım sürecindeki kararlar ve gerekçeleriyle birlikte sunulmaktadır. Dönem boyunca ara raporda tanımlanan İP-1 (literatür ve gereksinim analizi) tamamlanmış, İP-2 (veri hazırlama ve ön işleme) büyük ölçüde tamamlanmıştır. Bunlara ek olarak, ara raporda ikinci döneme planlanan model eğitimi altyapısı da kurulmuş; iki model gerçek veri üzerinde ilk kez eğitilmiş ve bu sırada veri hazırlama aşamasından kaynaklanan önemli bir sorun (dolgu kestirmesi) tespit edilip çözülmüştür.
+
+\altbaslik{Gereksinim Analizi}
+
+Sistem gereksinimleri ara raporda fonksiyonel (FG-1--FG-7) ve fonksiyonel olmayan (FOG-1--FOG-5) olarak iki grupta tanımlanmıştır. Gereksinimler yazılırken ISO/IEC/IEEE 29148~\cite{iso29148} standardının iyi bir gereksinimden beklediği özellikler esas alınmıştır: her gereksinim tek bir şeyi ifade eder, ölçülebilir bir hedef içerir ve yanında nasıl doğrulanacağı belirtilir. Bu dönemde bu doğrulama yöntemleri otomatik testlere dönüştürülmüştür. Tablo~\ref{tab:gereksinim_durum}, gereksinimlerin dönem sonundaki durumunu özetlemektedir.
+
+\begin{table}[H]
+\centering
+\caption{Gereksinimlerin dönem sonu durumu}
+\label{tab:gereksinim_durum}
+\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+No & Gereksinim (özet) & Durum \\
+\midrule
+FG-1 & WAV dosyalarını 16 kHz mono'ya çevirme & Gerçekleştirildi; 8--48 kHz, mono/stereo dosyalarla otomatik test \\
+FG-2 & 2 saniyelik sabit uzunluk & Gerçekleştirildi; 0,5--10 s dosyalarla otomatik test \\
+FG-3 & MFCC ve log-Mel çıkarma & Gerçekleştirildi; 3232 klipte boyut ve sonlu değer kontrolü \\
+FG-4 & Tahmin edilen sınıf ve güven skoru & Prototipte gerçekleştirildi; kullanıcı testi İP-5'te \\
+FG-5 & Hedef SNR'de gürültü ekleme & Gerçekleştirildi; ölçülen SNR hedefle 0,1 dB içinde \\
+FG-6 & Metrikler ve karışıklık matrisi & Gerçekleştirildi; scikit-learn ile karşılaştırmalı test \\
+FG-7 & Arayüz: yükleme, spektrogram, olasılıklar & İlk sürüm hazır; nihai modelle test İP-5'te \\
+FOG-2 & Tekrarlanabilirlik & Tohumlar ve veri bölmesi sabit; kontrol İP-3'te \\
+FOG-3 & Gruplu 5 katlı çapraz doğrulama & Gerçekleştirildi; sızıntı kontrolü her çalıştırmada \\
+FOG-4 & Lisans ve gizlilik & Prototip yerel çalışıyor; lisanslar Bölüm~\ref{sec:standartlar}'te \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\altbaslik{Sistem Mimarisi}
+
+Sistem iki ana hat üzerine kurulmuştur (Şekil~\ref{fig:mimari}). Eğitim ve deney hattı veri setlerini okuyup modelleri eğitir ve değerlendirir. Kullanım hattı (prototip) ise kullanıcının yüklediği bir ses dosyasını sınıflandırır. İki hattı birbirine bağlayan tek öğe, eğitim sonunda kaydedilen model dosyasıdır. Kullanım hattının ön işleme ve öznitelik çıkarma için eğitimle \emph{aynı kodu} kullanması bilinçli bir tasarım kararıdır. Eğitim ile kullanım arasında ön işlemenin farklılaşması, sınıflandırma sistemlerinde fark edilmesi zor hataların yaygın bir kaynağıdır; tek kod kullanılarak bu hata sınıfı yapısal olarak ortadan kaldırılmıştır (BK-11).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{sekiller/sekil_sistem_mimarisi.png}
+\caption{Sistem mimarisi: eğitim ve deney hattı ile kullanım hattı (prototip). Kesikli oklar yalnızca gürültü deneylerinde kullanılan yolu gösterir.}
+\label{fig:mimari}
+\end{figure}
+
+Ara raporda tanımlanan sekiz modülün her biri ayrı bir Python dosyası olarak gerçekleştirilmiştir (Tablo~\ref{tab:moduller}). Modüller birbirleriyle yalnızca iyi tanımlanmış dosyalar (\texttt{metadata.csv}, öznitelik önbelleği, model dosyası) üzerinden haberleşir. Bu sayede ekip üyeleri farklı modüller üzerinde aynı anda çalışabilmiş, örneğin CNN üzerindeki değişiklikler SVM koduna dokunmadan yapılabilmiştir.
+
+\begin{table}[H]
+\centering
+\caption{Modüller ve kod karşılıkları}
+\label{tab:moduller}
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Modül & Dosya & Girdi $\rightarrow$ Çıktı \\
+\midrule
+1. Veri Yönetimi & \texttt{data\_manager.py} & Veri seti etiket dosyaları $\rightarrow$ \texttt{metadata.csv} (yol, sınıf, grup, kat), gürültü havuzu \\
+2. Ön İşleme & \texttt{preprocess.py} & Ses dosyası $\rightarrow$ 16 kHz mono 2 s dalga biçimi \\
+3. Gürültü Ekleme & \texttt{noise.py} & Dalga biçimi, gürültü, SNR $\rightarrow$ karışım \\
+4. Öznitelik Çıkarma & \texttt{features.py} & Dalga biçimi $\rightarrow$ 160-B MFCC vektörü, $64{\times}101$ log-Mel \\
+5. Model Eğitimi & \texttt{train\_svm.py}, \texttt{train\_cnn.py} & Öznitelikler, katlar $\rightarrow$ tur başına model ve seçilen parametreler \\
+6. Değerlendirme & \texttt{evaluate.py} & Modeller, test katları $\rightarrow$ metrik tabloları, karışıklık matrisleri, BK tablosu \\
+7. Sınıflandırma & \texttt{classify.py} & Ses dosyası, model $\rightarrow$ sınıf olasılıkları \\
+8. Kullanıcı Arayüzü & \texttt{app.py} & Kullanıcı dosyası $\rightarrow$ sonuç ekranı \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\altbaslik{Veri Hazırlama}
+
+Veri hazırlama sonucunda 4 sınıftan toplam 3232 klip elde edilmiştir. Bu klipler 2658 farklı kaynak kayda aittir. Sınıf ve kaynak dağılımı Tablo~\ref{tab:sinif_kaynak}'te verilmiştir.
+
+\begin{table}[H]
+\centering
+\caption{Sınıflara ve kaynaklara göre klip sayıları}
+\label{tab:sinif_kaynak}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Sınıf & ESC-50 & FSD50K & UrbanSound8K & Toplam \\
+\midrule
+Silah sesi & 0 & 479 & 374 & 853 \\
+Cam kırılması & 39 & 508 & 0 & 547 \\
+Çığlık & 0 & 373 & 0 & 373 \\
+Normal & 599 & 500 & 360 & 1459 \\
+\midrule
+Toplam & 638 & 1860 & 734 & 3232 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Normal sınıf üç kaynaktan 30 alt kategoriden oluşmaktadır ve her alt kategori 39--64 klipte dengelenmiştir: ESC-50'den 15 kategori (her biri 39--40 klip), FSD50K'dan 8 kategori (54--64 klip), UrbanSound8K'dan 7 kategori (51--52 klip). Böylece tek bir sesin (örneğin matkap) normal sınıfa hâkim olması önlenmiş, tehlikeye benzeyen havai fişek (104 klip), kapı vurma ve çarpma, alkış ve kahkaha gibi zor örnekler korunmuştur. Bu dengelemeden önce yapılan ilk denemede normal sınıf rastgele örneklenmiş ve klipleri büyük çoğunlukla UrbanSound8K'dan gelmişti; ESC-50'deki 640 klipten yalnızca 170'i kalmış, havai fişek kategorisi 7 klibe düşmüştü.
+
+Kat dağılımı Tablo~\ref{tab:katlar}'de verilmiştir. Her katta her sınıftan yeterli sayıda örnek bulunmaktadır. Silah sınıfında katlar arasında görülen dalgalanma (143--194) bir hata değil, kayıt bazlı bölmenin bilinçli bir sonucudur. Silah sınıfındaki 853 klip 543 kaynak kayda aittir; UrbanSound8K'daki bazı kayıtlardan 25'e kadar parça kesilmiştir. Aynı kaydın parçaları sızıntıyı önlemek için aynı kata konmak zorunda olduğundan katların tam eşit olması mümkün değildir.
+
+\begin{table}[H]
+\centering
+\caption{Sınıflara göre 5 katın klip sayıları (kayıt bazlı gruplu bölme)}
+\label{tab:katlar}
+\begin{tabular}{@{}l r r r r r r@{}}
+\toprule
+Sınıf & Kat 0 & Kat 1 & Kat 2 & Kat 3 & Kat 4 & Toplam \\
+\midrule
+Silah sesi & 153 & 171 & 192 & 194 & 143 & 853 \\
+Cam kırılması & 99 & 113 & 106 & 107 & 122 & 547 \\
+Çığlık & 85 & 73 & 76 & 72 & 67 & 373 \\
+Normal & 323 & 274 & 292 & 295 & 275 & 1459 \\
+\midrule
+Toplam & 660 & 631 & 666 & 668 & 607 & 3232 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Seçici FSD50K indirme.} FSD50K'nın tamamı yaklaşık 25~GB'tır ve ücretsiz Colab diski ile Google Drive kotası için fazladır. Bu nedenle önce yalnızca etiket dosyaları indirilmiş, projeye uygun klipler (tehlike sınıfları ve zor normal örnekler, toplam 3394 klip) belirlenmiş, ardından ses arşivi Colab'da geçici olarak açılarak yalnızca bu klipler Drive'a çıkarılmıştır. İşlem bir notebook ile otomatikleştirilmiştir ve tekrarlanabilir.
+
+\textbf{Ham kayıt özellikleri.} Kayıtların süre dağılımı sınıflara göre belirgin biçimde farklıdır (Şekil~\ref{fig:sure}). Normal kliplerin büyük kısmı ESC-50'nin sabit 5 saniyelik kliplerinden oluşurken silah kliplerinin medyan süresi 1,87 saniyedir. Bu fark, Bölüm~\ref{sec:dolgu}'de ele alınan dolgu sorununun kaynağıdır.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{sekiller/sekil_sure_dagilimi.png}
+\caption{Sınıflara göre ham kayıt süresi dağılımı (logaritmik ölçek). Kesikli çizgi, ön işlemedeki 2 saniyelik sabit uzunluğu gösterir.}
+\label{fig:sure}
+\end{figure}
+
+\altbaslik{Ön İşleme ve Öznitelik Çıkarmanın Doğrulanması}
+
+Şekil~\ref{fig:pencere}, ön işlemedeki pencere seçiminin 21,3 saniyelik bir FSD50K kaydı üzerindeki sonucunu göstermektedir. Kayıtta birçok darbe sesi bulunmaktadır ve seçilen 2 saniyelik pencere, en güçlü darbeyi ve onu izleyen iki darbeyi içermektedir. Kaydın ilk 2 saniyesi alınsaydı daha zayıf darbeler seçilmiş olacaktı. Pencere enerjisinin hesaplanması ilk sürümde evrişim ile yapılıyordu ve 30 saniyelik bir klipte yaklaşık 3 saniye sürüyordu. Kümülatif toplam kullanan sürümle süre yaklaşık 3 milisaniyeye indirilmiş, iki sürümün birebir aynı pencereyi seçtiği otomatik testle doğrulanmıştır.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{sekiller/sekil_on_isleme_pencere.png}
+\caption{Uzun bir kayıttan en yüksek enerjili 2 saniyelik pencerenin seçilmesi.}
+\label{fig:pencere}
+\end{figure}
+
+Şekil~\ref{fig:ornekler}, her sınıftan bir klibin ön işleme sonrası dalga biçimini, CNN'in girdisi olan log-Mel spektrogramını ve SVM vektörünün hesaplandığı MFCC katsayılarını göstermektedir. Silah sesindeki geniş bantlı ani enerji, cam kırılmasındaki yüksek frekanslı dikey çizgiler ve çığlıktaki harmonik eğriler spektrogramlarda açıkça ayırt edilebilmektedir. Şekildeki cam ve çığlık örnekleri, dolgu yönteminin değiştirilmesinden önce, sessizlik dolgusuyla üretilmiştir. Bu örneklerde spektrogramın sağ yarısının tamamen siyah olması Bölüm~\ref{sec:dolgu}'deki analizin çıkış noktası olmuştur.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{sekiller/sekil_sinif_ornekleri.png}
+\caption{Her sınıftan bir örnek: dalga biçimi, log-Mel spektrogram ve MFCC katsayıları (sessizlik dolgulu ilk sürüm).}
+\label{fig:ornekler}
+\end{figure}
+
+Şekil~\ref{fig:pca}, 3232 klibin MFCC vektörlerinin temel bileşen analiziyle iki boyuta indirgenmiş hâlini göstermektedir. İlk iki bileşen toplam varyansın yalnızca \%36,7'sini açıklamaktadır ve sınıflar bu iki boyutta büyük ölçüde iç içe geçmiştir. Silah sesi kısmen ayrışırken çığlık ve normal sesler geniş bir alana yayılmıştır. Bu durum, problemin doğrusal olarak kolay ayrılamadığını ve RBF çekirdekli SVM ya da CNN gibi doğrusal olmayan modellere ihtiyaç duyulduğunu göstermektedir.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{sekiller/sekil_mfcc_pca.png}
+\caption{MFCC öznitelik vektörlerinin temel bileşen analiziyle iki boyutlu gösterimi.}
+\label{fig:pca}
+\end{figure}
+
+Gürültü ekleme modülü, Denklem~\ref{eq:snr} ile tanımlanan SNR'yi hedeflenen değerde üretmektedir. Örnek bir silah klibinde 20 dB hedefi için 20,00 dB, 10 dB hedefi için 10,00 dB ölçülmüştür (Şekil~\ref{fig:gurultu}). Gürültü arttıkça yüksek frekanslardaki zayıf yapılar kaybolmakta, olayın güçlü başlangıcı ise görünür kalmaktadır.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{sekiller/sekil_gurultu_snr.png}
+\caption{Aynı silah klibinin temiz, 20 dB ve 10 dB SNR'deki log-Mel spektrogramları.}
+\label{fig:gurultu}
+\end{figure}
+
+\altbaslik{Dolgu Kaynaklı Kestirme Öğrenmenin Tespiti ve Giderilmesi}
+\label{sec:dolgu}
+
+\textbf{Problem.} İlk tasarımda 2 saniyeden kısa kayıtlar sonlarına sessizlik eklenerek tamamlanıyordu. Veri analizi, sessizlik eklenen kliplerin oranının sınıflar arasında çok farklı olduğunu göstermiştir: silah kliplerinin \%54'ü, cam kliplerinin \%39'u, çığlık kliplerinin \%37'si, normal kliplerin ise yalnızca \%14'ü dolguludur (toplamda 3232 klipten 1015'i). Bu durumda bir model sesin kendisini öğrenmek yerine ``klibin sonunda sessizlik var mı'' sorusuna bakarak tahmin yapabilir. Literatürde \emph{kestirme öğrenme} (shortcut learning)~\cite{geirhos2020} olarak bilinen bu durum, eğitim ve test verisinde yüksek başarı üretirken gerçek kullanımda çöker: prototipe yüklenen gerçek bir kayıtta böyle yapay bir sessizlik bulunmaz. Sorunun ciddiyetini ölçmek için yalnızca dolgu miktarına bakan basit bir karar ağacı eğitilmiş ve bu model sesin içeriğini hiç görmeden \%53 doğruluk elde etmiştir. Her zaman en kalabalık sınıfı (normal) tahmin eden bir modelin doğruluğu \%45'tir.
+
+\textbf{Deney.} Kestirmenin modeller tarafından gerçekten kullanılıp kullanılmadığını ölçmek için her iki model aynı 5 kat ve aynı hiperparametre seçim yöntemiyle üç koşulda değerlendirilmiştir:
+\begin{enumerate}
+\item \emph{Sessizlik dolgusu:} eğitim ve test sessizlik dolgulu (ilk yöntem);
+\item \emph{Tekrar dolgusu:} eğitim ve test, klibin kendisini tekrar ederek dolduruluyor;
+\item \emph{Sessizlikle eğit, tekrarla test:} sessizlik dolgusuyla eğitilen model, dolgusu tekrarla yapılmış test klipleriyle deneniyor.
+\end{enumerate}
+Üçüncü koşul bir kestirme testidir. Model sessizlik ipucuna dayanıyorsa, test kliplerinden bu ipucu kaldırıldığında başarısı belirgin biçimde düşer. Etki ancak dolgulu kliplerde görülebileceği için sonuçlar dolgulu ve dolgusuz test klipleri için ayrıca hesaplanmıştır.
+
+\begin{table}[H]
+\centering
+\caption{Dolgu yönteminin etkisi (temiz veri, 5 kat, \%, ortalama $\pm$ standart sapma)}
+\label{tab:dolgu}
+\small
+\begin{tabular}{@{}l l c c c@{}}
+\toprule
+Model & Ölçüt & \makecell{Sessizlik\\dolgusu} & \makecell{Tekrar\\dolgusu} & \makecell{Sessizlikle eğit,\\tekrarla test} \\
+\midrule
+\multirow{3}{*}{SVM} & Makro F1 & $77{,}0 \pm 1{,}7$ & $74{,}7 \pm 1{,}1$ & $71{,}3 \pm 3{,}1$ \\
+ & Doğruluk (dolgulu klipler) & $81{,}0 \pm 3{,}7$ & $78{,}9 \pm 2{,}3$ & $65{,}7 \pm 6{,}4$ \\
+ & Doğruluk (dolgusuz klipler) & $77{,}1 \pm 1{,}0$ & $74{,}4 \pm 2{,}1$ & $77{,}1 \pm 1{,}0$ \\
+\midrule
+\multirow{3}{*}{CNN} & Makro F1 & $86{,}1 \pm 2{,}5$ & $85{,}6 \pm 2{,}4$ & $85{,}5 \pm 2{,}8$ \\
+ & Doğruluk (dolgulu klipler) & $87{,}9 \pm 3{,}5$ & $88{,}7 \pm 4{,}7$ & $85{,}5 \pm 4{,}6$ \\
+ & Doğruluk (dolgusuz klipler) & $85{,}8 \pm 2{,}0$ & $84{,}8 \pm 1{,}6$ & $85{,}8 \pm 2{,}0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{sekiller/sekil_dolgu_svm_cnn.png}
+\caption{Dolgulu ve dolgusuz test kliplerinde doğruluk. Sessizlikle eğitilen SVM'nin dolgulu kliplerdeki başarısı, sessizlik kaldırıldığında 15 puan düşmektedir; CNN'de belirgin bir değişim yoktur.}
+\label{fig:dolgu}
+\end{figure}
+
+\textbf{Bulgular.} Sonuçlar Tablo~\ref{tab:dolgu} ve Şekil~\ref{fig:dolgu}'de verilmiştir.
+\begin{itemize}
+\item \textbf{SVM kestirmeyi kullanmaktadır.} Sessizlikle eğitilen SVM, dolgulu test kliplerinde \%81,0 doğruluk elde ederken aynı klipler tekrar dolgusuyla verildiğinde doğruluk \%65,7'ye düşmektedir (15,3 puan). Dolgusuz kliplerde ise hiçbir değişiklik yoktur (\%77,1). Yani SVM'nin dolgulu kliplerdeki başarısının bir bölümü sesin içeriğinden değil, sondaki sessizlikten gelmektedir. Sessizlik dolgusunda SVM'nin elde ettiği 2,3 puanlık makro F1 üstünlüğü bu nedenle gerçek bir başarı değildir.
+\item \textbf{CNN kestirmeyi kullanmamaktadır.} Sessizlikle eğitilen CNN'in tekrar dolgulu testteki kaybı 0,6 puandır ve katlar arası standart sapmanın (2,5 puan) çok altındadır. İki dolgu yöntemi arasındaki fark (0,5 puan) da anlamlı değildir.
+\item \textbf{Olası açıklama.} SVM'ye verilen MFCC vektörü, katsayıların klip boyunca ortalaması ve standart sapmasından oluşur. Klibin yarısı sessizlik olduğunda bu istatistikler belirgin biçimde kayar, sessizlik oranı vektörde tek bir yön gibi okunabilir hâle gelir. CNN ise yerel zaman-frekans desenlerini öğrenir ve global ortalama havuzlama ile birleştirir; sessiz bölgeler bu desenlere katkı yapmaz. Bu açıklama bir hipotezdir ve doğrulanması gelecek çalışmalar arasındadır.
+\end{itemize}
+
+\textbf{Karar.} Ön işlemede kısa kayıtlar için \emph{tekrar dolgusu} kullanılmasına karar verilmiştir. Bu yöntem SVM'deki kestirmeyi ortadan kaldırmakta, CNN'in başarısında anlamlı bir değişime yol açmamakta, iki modelin aynı ön işlemeyle adil biçimde karşılaştırılmasını sağlamakta ve gerçek kullanımdaki kayıtlara daha yakın bir girdi üretmektedir. Karar kodda yalnızca bir yapılandırma değeriyle uygulanmıştır. Önbellek ve model dosyalarının adı ve içeriği dolgu yöntemini kaydettiği için eski ayarla üretilmiş bir dosyanın yanlışlıkla kullanılması engellenmiştir.
+
+\altbaslik{İlk Model Sonuçları}
+
+Tablo~\ref{tab:ilk_sonuc}, tekrar dolgusuyla eğitilen iki modelin temiz test verisindeki ilk sonuçlarını göstermektedir. Bu sonuçlar ikinci dönemde yapılacak hiperparametre iyileştirmesinden \emph{önceki} başlangıç seviyesini temsil etmektedir. Gürültülü koşullardaki (20 ve 10 dB) değerlendirme, ara rapordaki plana uygun olarak İP-4 kapsamında yapılacaktır.
+
+\begin{table}[H]
+\centering
+\caption{Temiz test verisinde ilk sonuçlar (tekrar dolgusu, 5 kat, \%) ve başarı kriterleriyle karşılaştırma}
+\label{tab:ilk_sonuc}
+\small
+\begin{tabular}{@{}l l c c c@{}}
+\toprule
+ & Ölçüt & SVM (MFCC) & CNN (log-Mel) & Hedef \\
+\midrule
+BK-1 & Doğruluk & $75{,}8 \pm 1{,}4$ & $86{,}1 \pm 2{,}2$ & $\geq 90$ \\
+BK-2 & Makro F1 & $74{,}7 \pm 1{,}1$ & $\mathbf{85{,}6 \pm 2{,}4}$ & $\geq 85$ \\
+\multirow{3}{*}{BK-3} & Duyarlılık: silah & $81{,}9$ & $89{,}0$ & \multirow{3}{*}{$\geq 90$} \\
+ & Duyarlılık: cam & $78{,}6$ & $88{,}6$ & \\
+ & Duyarlılık: çığlık & $63{,}0$ & $84{,}6$ & \\
+\multirow{3}{*}{BK-4} & Kesinlik: silah & $76{,}2$ & $84{,}7$ & \multirow{3}{*}{$\geq 85$} \\
+ & Kesinlik: cam & $77{,}0$ & $\mathbf{88{,}5}$ & \\
+ & Kesinlik: çığlık & $75{,}2$ & $79{,}1$ & \\
+BK-5 & Yanlış alarm (normal $\rightarrow$ tehlike) & $25{,}3 \pm 7{,}8$ & $16{,}3 \pm 2{,}8$ & $\leq 5$ \\
+BK-13 & Makro F1 standart sapması (puan) & $\mathbf{1{,}1}$ & $\mathbf{2{,}4}$ & $\leq 3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sonuçlardan şu çıkarımlar yapılmaktadır:
+\begin{itemize}
+\item \textbf{CNN, SVM'den belirgin biçimde üstündür:} makro F1 farkı yaklaşık 11 puandır ve beş turun beşinde de CNN öndedir. CNN, makro F1 (BK-2) ve kararlılık (BK-13) kriterlerini ilk denemede karşılamaktadır.
+\item \textbf{En zayıf sınıf çığlıktır.} Çığlık en az örneğe sahip sınıftır (373 klip) ve tümü tek bir kaynaktan (FSD50K) gelmektedir. SVM'de çığlık duyarlılığı \%63,0'te kalmaktadır.
+\item \textbf{En büyük açık yanlış alarm oranıdır.} CNN'de normal seslerin yaklaşık altıda biri tehlike olarak etiketlenmektedir (\%16,3; hedef \%5). Normal sınıfa bilinçli olarak eklenen zor örnekler (havai fişek, kapı çarpması) bu oranı artıran başlıca etken olarak beklenmektedir. Hangi alt kategorilerin karıştığı ikinci dönemde karışıklık matrisleri üzerinden incelenecektir.
+\item \textbf{CNN eğitimi kararsızdır.} İlk birkaç epoch'tan sonra bile doğrulama makro F1 değeri epoch'tan epoch'a yaklaşık 70 ile 88 arasında dalgalanmaktadır (Şekil~\ref{fig:egitim}). Erken durdurmanın seçtiği en iyi epoch turdan tura 6 ile 23 arasında değişmektedir. Öğrenme hızının yüksek olması ve doğrulama kümesinin küçük olması olası nedenlerdir.
+\item \textbf{SVM hiperparametre aralığı yetersiz olabilir.} İki turda en iyi $C$ değeri, arama ızgarasının üst sınırı olan 100 çıkmıştır. Daha büyük değerlerin denenmesi gerekmektedir.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{sekiller/sekil_cnn_egitim_egrisi.png}
+\caption{CNN eğitim eğrisi (tur 0): eğitim kaybı ve doğrulama makro F1. Sessizlik dolgulu model 7. epoch'tan sonra 8 epoch iyileşme göstermediği için erken durdurulmuştur.}
+\label{fig:egitim}
+\end{figure}
+
+\altbaslik{Prototip Arayüzünün İlk Sürümü}
+
+Kullanıcı arayüzü Gradio ile geliştirilmiştir ve tamamen yerel çalışmaktadır. Kullanıcı bir WAV dosyası yükleyip modeli (CNN veya SVM) seçer. Arayüz tahmin edilen sınıfı, güven skorunu, dört sınıfın olasılıklarını, işlenen 2 saniyelik bölümün log-Mel spektrogramını ve sınıflandırma süresini gösterir. Tehlike sınıflarından biri tahmin edildiğinde sonuç bir uyarı işaretiyle vurgulanır. Arayüz, değerlendirme betiğiyle aynı sınıflandırma modülünü kullanmaktadır ve modelin eğitildiği ön işleme ayarını model dosyasından okumaktadır. Böylece prototip ile deney sonuçları arasında tutarlılık (BK-11) yapısal olarak sağlanmıştır. Arayüz, geçici modellerle uçtan uca test edilmiştir. Nihai modellerle yapılacak süre ölçümü (BK-9), farklı biçimlerdeki dosyalarla dayanıklılık testi (BK-10) ve kullanıcı denemesi (BK-12) İP-5 kapsamındadır.
+
+\altbaslik{Mühendislik Standartları ve Gerçekçi Kısıtlar}
+\label{sec:standartlar}
+
+\textbf{Standartlar.} Gereksinimlerin yazımında ISO/IEC/IEEE 29148~\cite{iso29148} esas alınmıştır. Her gereksinim ölçülebilir bir hedef ve bir doğrulama yöntemiyle birlikte tanımlanmış, bu dönem bu doğrulama yöntemleri otomatik testlere dönüştürülmüştür. Fonksiyonel olmayan gereksinimler ve başarı kriterleri, ISO/IEC 25010~\cite{iso25010} yazılım kalite modelinin ilgili özellikleriyle eşleştirilmiştir: işlevsel doğruluk (BK-1--BK-8), güvenilirlik ve hata toleransı (tekrarlanabilirlik, kontrol noktaları; FOG-2), performans verimliliği (sınıflandırma süresi; BK-9), kullanılabilirlik (BK-12), güvenlik/gizlilik (yerel çalışma; FOG-4) ve taşınabilirlik/kurulabilirlik (BK-14). Bu eşleştirme, hangi kalite özelliğinin hangi ölçütle değerlendirileceğinin açıkça belirlenmesini sağlamıştır.
+
+\textbf{Veri gizliliği ve etik.} Prototipe yüklenen ses dosyaları cihaz dışına gönderilmemekte ve kaydedilmemektedir. Ses kayıtları konuşma içerebileceğinden bu, 6698 sayılı Kişisel Verilerin Korunması Kanunu~\cite{kvkk2016} açısından da önemlidir. Kullanılan veri setleri açık lisanslıdır. ESC-50 ve UrbanSound8K'nın CC BY-NC lisansı ticari kullanımı yasakladığından proje akademik amaçla sınırlıdır; ürünleştirme hâlinde bu veri setlerinin çıkarılması gerekir. Proje bir güvenlik ürünü olarak değil, karşılaştırmalı bir araştırma prototipi olarak konumlandırılmaktadır. Gerçek bir güvenlik sisteminde yanlış alarmlar gereksiz müdahaleye, kaçırılan tehlikeler ise ciddi sonuçlara yol açabilir. Bu nedenle sonuçlar yanlış alarm oranı ve tehlike sınıflarındaki duyarlılık ayrıca raporlanarak sunulmaktadır.
+
+\textbf{Ekonomi ve sürdürülebilirlik.} Tüm araçlar ücretsiz ve açık kaynaktır; eğitim ücretsiz Colab GPU'su ile yapılmaktadır. CNN'in küçük tutulması (yaklaşık 0,3 milyon parametre) hem eğitim süresini ve enerji tüketimini azaltmakta hem de prototipin GPU'suz bir dizüstü bilgisayarda çalışabilmesini sağlamaktadır.
+
+\textbf{Donanım ve süre kısıtları.} Colab oturumlarının zaman sınırı, kontrol noktası ve kaldığı yerden devam etme mekanizmalarının tasarlanmasına yol açmıştır. Öznitelikler bir kez hesaplanıp önbelleğe alınarak tekrar eden deneylerin süresi kısaltılmıştır.
+
+\altbaslik{Karşılaşılan Problemler ve Çözümler}
+
+Tablo~\ref{tab:problemler}, dönem boyunca karşılaşılan başlıca teknik problemleri ve uygulanan çözümleri özetlemektedir.
+
+\begin{table}[H]
+\centering
+\caption{Karşılaşılan problemler ve çözümler}
+\label{tab:problemler}
+\small
+\begin{tabularx}{\linewidth}{@{}X X@{}}
+\toprule
+Problem & Çözüm \\
+\midrule
+MIVIA veri setine erişilemedi. & R1 alternatif planı: tehlike sınıfları FSD50K ile tamamlandı; gürültülü koşullar kendi modülümüzle üretiliyor. \\
+Rastgele örneklemede normal sınıfın çoğunluğu tek kaynaktan geldi, zor örnekler kayboldu. & Kaynak başına üst sınır ve sınırın alt kategoriler arasında eşit paylaştırılması. \\
+FSD50K (\textasciitilde 25 GB) Colab ve Drive kotasını aşıyordu. & Etiket dosyalarından seçim yapılarak yalnızca gerekli 3394 klibin çıkarılması. \\
+Aynı Freesound kaydı farklı veri setlerinde bulunabiliyordu (sızıntı riski). & Grup kimliği olarak Freesound kayıt numarası; çelişkili etiketli 2 kaydın çıkarılması. \\
+Metadata dosyasında mutlak yollar vardı; dosya başka bilgisayarda ve Colab'da çalışmıyordu. & Yolların veri klasörüne göre göreli saklanması. \\
+Uzun kayıtlarda pencere seçimi yavaştı (30 s klipte \textasciitilde 3 s). & Kümülatif toplamla doğrusal zamanlı hesaplama (\textasciitilde 3 ms), eşdeğerlik testi. \\
+Kısa olaylarda klip gücüne göre hesaplanan SNR gerçek değeri olduğundan düşük gösteriyordu. & SNR'nin yalnızca aktif çerçeveler üzerinden tanımlanması. \\
+Sessizlik dolgusu sınıflara eşit dağılmıyordu; SVM bu ipucunu kullandı. & Kestirme testi tasarlandı; tekrar dolgusuna geçildi (Bölüm~\ref{sec:dolgu}). \\
+Ön işleme ayarı değişince eski öznitelik önbelleği sessizce okunabiliyordu. & Önbellek ve model dosyalarının ön işleme ayarını taşıması; uyumsuzlukta açık hata. \\
+Colab oturumlarının kesilmesi. & Epoch başına kontrol noktası; tur sonuçlarının ayrı kaydı ve kaldığı yerden devam. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\altbaslik{Öğrenilen Teknolojiler ve Yaklaşımlar}
+
+Proje süresince ses sinyal işleme (yeniden örnekleme, STFT, Mel filtre bankaları, MFCC), PyTorch ile CNN tasarımı ve eğitimi, scikit-learn ile model seçimi ve gruplu çapraz doğrulama uygulanarak öğrenilmiştir. Bunların yanında Git dal ve \emph{pull request} tabanlı ekip çalışması, Google Colab ile Drive'ın birlikte kullanıldığı paylaşılan bir deney ortamı ve otomatik birim testleri kullanılmıştır. Mühendislik yaklaşımı açısından en önemli kazanım, yüksek bir doğruluk değerinin kendi başına yeterli olmadığı, modelin \emph{neye bakarak} karar verdiğinin de sınanması gerektiğidir. Dolgu kestirmesinin, sonuç tablosu tek başına incelendiğinde fark edilmesi mümkün değildi.

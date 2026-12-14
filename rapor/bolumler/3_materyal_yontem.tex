@@ -1,0 +1,143 @@
+% ===================== 3. MATERYAL VE YÖNTEM =====================
+% Şablondaki "3. MATERYAL VE YÖNTEM" başlığının altına \input ile eklenir.
+% \altbaslik  = 3.1 düzeyindeki başlık (şablonda \section ya da \subsection olabilir, main.tex'e bakınız)
+% \altaltbaslik = 3.1.1 düzeyi
+
+Bu bölümde, ortam seslerinin silah sesi, cam kırılması, çığlık ve normal ortam sesi olmak üzere dört sınıfa ayrılması için kullanılan veri kaynakları, ön işleme adımları, öznitelikler, sınıflandırma modelleri ve değerlendirme yöntemi açıklanmaktadır. Projede iki yaklaşım aynı veri ve aynı deney düzeni üzerinde karşılaştırılmaktadır: Mel frekans kepstral katsayılarına (MFCC) dayalı Destek Vektör Makinesi (SVM) ve log-Mel spektrogramlarına dayalı Evrişimsel Sinir Ağı (CNN). Her iki model aynı ön işleme kodundan geçen aynı klipleri, aynı eğitim--doğrulama--test bölmelerinde kullanır; böylece aradaki performans farkı veri ya da deney düzenindeki farklılıklara değil, yöntemlerin kendisine bağlanabilir.
+
+\altbaslik{Kullanılan Teknolojiler ve Metotlar}
+
+\altaltbaslik{Veri kaynakları}
+
+Projede açık erişimli üç etiketli ses veri seti kullanılmıştır (Tablo~\ref{tab:veri_setleri}). Ara raporda dördüncü kaynak olarak planlanan MIVIA Audio Events veri seti~\cite{foggia2015} yalnızca başvuru ile verilmektedir. Veri setinin sitesine Türkiye'den, VPN üzerinden ve Google Colab ortamından erişilememiş, e-posta ile yapılan başvuruya da dönem içinde yanıt alınamamıştır. Bu nedenle ara rapordaki R1 riskinin alternatif planı uygulanmış; üç tehlike sınıfı ESC-50, UrbanSound8K ve FSD50K veri setlerinden karşılanmıştır. Deney tasarımı bu değişiklikten etkilenmemiştir; gürültülü koşullar, MIVIA'daki hazır SNR sürümleri yerine projenin kendi gürültü ekleme modülüyle üretilmektedir.
+
+\begin{table}[H]
+\centering
+\caption{Kullanılan veri setleri ve projedeki rolleri}
+\label{tab:veri_setleri}
+\small
+\begin{tabularx}{\linewidth}{@{}l X X l@{}}
+\toprule
+Veri seti & Projede kullanılan kategoriler & Rolü & Lisans \\
+\midrule
+ESC-50~\cite{piczak2015} & \texttt{glass\_breaking}; 15 normal kategori (havai fişek, kapı vurma, alkış, kahkaha, siren vb.) & cam sınıfı, zor normal örnekler, gürültü havuzu & CC BY-NC 3.0 \\
+UrbanSound8K~\cite{salamon2014} & \texttt{gun\_shot}; 7 normal kategori (köpek havlaması, matkap, sokak müziği vb.) & silah sınıfı, normal örnekler, gürültü havuzu & CC BY-NC 3.0 \\
+FSD50K~\cite{fonseca2022} & \texttt{Gunshot\_and\_gunfire}, \texttt{Shatter}, \texttt{Screaming}; 8 zor normal etiket (havai fişek, çarpma, kapı, alkış vb.) & üç tehlike sınıfı, zor normal örnekler & CC BY 4.0 (klip bazında CC) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Veri setlerindeki kategoriler projenin dört sınıfına bir eşleme tablosuyla aktarılmıştır. Normal sınıf, yalnızca sıradan çevre seslerinden değil, tehlike seslerine akustik olarak benzeyen ``zor'' örneklerden de oluşturulmuştur (havai fişek, kapı çarpması, alkış, kahkaha, ağlayan bebek gibi). Böylece modelin ``yüksek ve ani her ses tehlikedir'' gibi yüzeysel bir kural öğrenmesinin önüne geçilmesi amaçlanmıştır (ara rapordaki R4 önlemi). FSD50K'da bir klip birden fazla etiket taşıyabildiği için şu kurallar uygulanmıştır: (i) tam olarak bir tehlike sınıfına eşlenen klip o sınıfa atanır; (ii) birden fazla tehlike sınıfına eşlenen klip (örneğin hem çığlık hem silah) belirsiz kabul edilerek dışarıda bırakılır; (iii) bağırma (\texttt{Shout}, \texttt{Yell}) ve cam (\texttt{Glass}) etiketli klipler tehlike sınıflarına fazla yakın olduğu için normal sınıfa alınmaz.
+
+Normal sınıfın tehlike sınıflarını sayıca ezmemesi için her kaynaktan alınacak normal klip sayısına bir üst sınır konmuş (UrbanSound8K için 360, FSD50K için 500), bu sınır kaynağın alt kategorileri arasında eşit paylaştırılmıştır. Rastgele örnekleme yapılsaydı normal sınıfın yaklaşık \%90'ı UrbanSound8K'dan gelecek, ESC-50 ve FSD50K'daki zor örnekler büyük ölçüde kaybolacaktı.
+
+Gürültü deneylerinde kullanılan arka plan sesleri ayrı bir \emph{gürültü havuzunda} toplanmıştır: ESC-50'den yağmur, rüzgâr, deniz dalgası, uçak, motor ve tren; UrbanSound8K'dan klima ve rölantide motor kategorileri (toplam 2240 dosya). Bu kategoriler normal sınıfa hiç alınmamıştır. Böylece test kliplerine eklenen gürültü, modelin eğitimde ``normal'' olarak gördüğü seslerden oluşmaz ve gürültü deneyinin sonucu bu yolla kirlenmez.
+
+\altaltbaslik{Ön işleme}
+
+Ham kayıtlar örnekleme hızı, kanal sayısı ve süre bakımından oldukça farklıdır: UrbanSound8K kliplerinin örnekleme hızı 8 kHz ile 192 kHz arasında dokuz farklı değer alır ve kliplerin \%94'ü stereodur; FSD50K kliplerinin süresi 0,3 s ile 101,8 s arasında değişir. Tüm kayıtlar aynı ön işleme fonksiyonundan geçirilmektedir:
+
+\begin{enumerate}
+\item \textbf{Biçim:} Kanalların ortalaması alınarak tek kanala (mono) indirilir ve 16 kHz'e yeniden örneklenir. Hedef bant genişliği 8 kHz'dir; tehlike seslerinin ayırt edici enerjisinin büyük kısmı bu aralıktadır ve 16 kHz, veri boyutunu 44,1 kHz'e göre yaklaşık üçte bire indirir.
+\item \textbf{Genlik:} Sinyal tepe değerine göre normalize edilir ($y \leftarrow y / \max|y|$). Farklı kayıt seviyeleri böylece ortak bir ölçeğe getirilir.
+\item \textbf{Sabit uzunluk (2 s):} 2 saniyeden uzun kayıtlarda, kaydın başından kesmek yerine \emph{en yüksek enerjili} 2 saniyelik pencere seçilir. Silah sesi ve cam kırılması gibi olaylar çok kısa sürer ve uzun bir kaydın ortasında ya da sonunda yer alabilir; kaydın ilk 2 saniyesini almak olayı tamamen kaçırabilir. Pencere enerjisi
+\begin{equation}
+E(s) = \sum_{t=s}^{s+N-1} y[t]^2, \qquad s \in \{0, H, 2H, \dots\}, \qquad N = 32\,000,\; H = 320
+\label{eq:pencere}
+\end{equation}
+ile hesaplanır ve $\arg\max_s E(s)$ seçilir. Hesaplama kümülatif toplam ile doğrusal zamanda yapılmaktadır. Bu kural sınıf etiketine bakmadığı için prototipte de aynen uygulanabilir.
+\item \textbf{Kısa kayıtların tamamlanması (dolgu):} 2 saniyeden kısa kayıtlar, klibin kendisi tekrar edilerek 2 saniyeye tamamlanır (\emph{tekrar dolgusu}). İlk tasarımda sona sessizlik ekleniyordu; bu kararın neden değiştirildiği Bölüm~\ref{sec:dolgu} içinde deneysel olarak gösterilmektedir.
+\end{enumerate}
+
+\altaltbaslik{Öznitelik çıkarma}
+
+Her 2 saniyelik klipten iki tür öznitelik çıkarılır. Her ikisi de aynı kısa zamanlı Fourier dönüşümü (STFT) ayarlarını kullanır: 1024 örneklik (64 ms) Hann penceresi, 320 örneklik (20 ms) kaydırma, 20--8000 Hz aralığında 64 Mel filtresi. Bu ayarlar 2 saniyelik klip için 101 zaman çerçevesi üretir.
+
+\textbf{Log-Mel spektrogram (CNN girdisi).} STFT güç spektrumu $|X(t,f)|^2$, Mel ölçeğinde eşit aralıklı 64 üçgen filtreden geçirilir ve desibele çevrilir:
+\begin{equation}
+S_{\mathrm{dB}}(t,k) = 10 \log_{10}\!\Big(\max\big(\varepsilon,\; \textstyle\sum_f M_k(f)\, |X(t,f)|^2\big)\Big), \qquad k = 1,\dots,64
+\label{eq:logmel}
+\end{equation}
+Burada $M_k$, $k$-ıncı Mel filtresi ve $\varepsilon = 10^{-10}$'dur. Mel ölçeği insan işitmesindeki frekans algısını taklit eder: librosa'nın varsayılan (Slaney) tanımında yaklaşık 1~kHz'e kadar doğrusal, üzerinde logaritmiktir. Bu nedenle düşük frekanslar daha ince, yüksek frekanslar daha kaba çözünürlükle temsil edilir. Sonuç, sesin zaman ve frekans boyunca enerji dağılımını gösteren $64 \times 101$ boyutlu bir ``görüntü''dür. CNN'e verilmeden önce eğitim katlarından hesaplanan ortalama ve standart sapma ile ölçeklenir.
+
+\textbf{MFCC istatistik vektörü (SVM girdisi).} Log-Mel enerjilerine ayrık kosinüs dönüşümü uygulanarak her çerçeve için 40 MFCC katsayısı hesaplanır~\cite{davis1980}; ardından katsayıların zamana göre birinci türevi (delta) alınır. SVM sabit uzunlukta girdi beklediğinden, her katsayının ve deltasının klip boyunca ortalaması ve standart sapması birleştirilerek $40 \times 4 = 160$ boyutlu bir vektör elde edilir. Bu temsil zaman sırasını büyük ölçüde kaybeder; Bölüm~\ref{sec:dolgu}'de görüleceği üzere bu özellik, SVM'nin dolgu kaynaklı bir kestirmeye daha açık olmasının olası nedenidir.
+
+Öznitelikler bir kez hesaplanıp diske kaydedilmektedir (3232 klip için MFCC vektörleri yaklaşık 2~MB, log-Mel spektrogramları yaklaşık 84~MB). Önbellek dosyalarının adı dolgu yöntemini de içerir (\texttt{clean\_repeat\_mfcc.npy} gibi); bu sayede farklı ön işlemeyle üretilmiş bir önbelleğin yanlışlıkla okunması engellenir.
+
+\altaltbaslik{Sınıflandırma modelleri}
+
+\textbf{SVM.} Radyal tabanlı fonksiyon (RBF) çekirdekli SVM~\cite{cortes1995} kullanılmıştır. Öznitelikler, yalnızca eğitim katlarından öğrenilen ortalama ve standart sapma ile standartlaştırılır (ölçekleyici ve sınıflandırıcı tek bir \emph{pipeline} içindedir; böylece test verisi ölçekleme adımına sızmaz). Sınıf dengesizliğine karşı sınıf ağırlıkları, sınıf frekanslarıyla ters orantılı seçilir. Arayüzde güven skoru gösterebilmek için SVM karar değerleri Platt yöntemiyle~\cite{platt1999} olasılığa dönüştürülür. Hiperparametreler $C \in \{0{,}1;\,1;\,10;\,100\}$ ve $\gamma \in \{\text{scale};\,10^{-3};\,10^{-2};\,10^{-1}\}$ ızgarasında, doğrulama katındaki makro F1-skoruna göre seçilir.
+
+\textbf{CNN.} Az parametreli bir CNN tasarlanmıştır (Tablo~\ref{tab:cnn}). Ağ, her biri iki $3\times3$ evrişim, toplu normalleştirme~\cite{ioffe2015}, ReLU ve $2\times2$ en büyük havuzlama içeren dört bloktan oluşur. Son bloğun çıktısı zaman ve frekans boyunca ortalanarak (global ortalama havuzlama) 128 boyutlu bir vektöre indirilir, ardından \%30 bırakma (dropout) ve dört çıkışlı tam bağlı katman gelir. Toplam parametre sayısı 294\,228'dir. Modelin küçük tutulması bilinçli bir tercihtir: veri seti yaklaşık 3200 klipten oluştuğu için büyük bir ağ ezberlemeye yatkın olur ve ücretsiz Colab ortamında eğitim süresi uzar (ara rapordaki R5 riski).
+
+\begin{table}[H]
+\centering
+\caption{CNN mimarisi (girdi: $1 \times 64 \times 101$ log-Mel spektrogram)}
+\label{tab:cnn}
+\small
+\begin{tabular}{@{}l l r@{}}
+\toprule
+Katman & Çıktı boyutu & Parametre \\
+\midrule
+Blok 1: $2\times$[Conv $3{\times}3$, BN, ReLU], MaxPool $2{\times}2$ & $16 \times 32 \times 50$ & 2\,528 \\
+Blok 2: $2\times$[Conv $3{\times}3$, BN, ReLU], MaxPool $2{\times}2$ & $32 \times 16 \times 25$ & 14\,016 \\
+Blok 3: $2\times$[Conv $3{\times}3$, BN, ReLU], MaxPool $2{\times}2$ & $64 \times 8 \times 12$ & 55\,680 \\
+Blok 4: $2\times$[Conv $3{\times}3$, BN, ReLU], MaxPool $2{\times}2$ & $128 \times 4 \times 6$ & 221\,952 \\
+Global ortalama havuzlama & 128 & 0 \\
+Dropout (0,3) + Tam bağlı & 4 & 516 \\
+\midrule
+Toplam & & 294\,228 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+CNN, ağırlıklı çapraz entropi kaybı ile eğitilir:
+\begin{equation}
+\mathcal{L} = -\frac{1}{B}\sum_{i=1}^{B} w_{y_i} \log \frac{e^{z_{i,y_i}}}{\sum_{c=1}^{4} e^{z_{i,c}}}, \qquad w_c = \frac{n}{4\, n_c}
+\label{eq:ce}
+\end{equation}
+Burada $z_{i,c}$, $i$-inci örnek için $c$ sınıfının logit değeri, $n_c$ eğitimdeki $c$ sınıfı örnek sayısı ve $n$ toplam örnek sayısıdır. Az örnekli sınıfların (özellikle çığlık) hataları böylece daha fazla cezalandırılır. Optimizasyon AdamW~\cite{loshchilov2019} ile (öğrenme hızı $10^{-3}$, ağırlık azaltma $10^{-3}$, kosinüs öğrenme hızı çizelgesi, en fazla 40 epoch, yığın boyutu 32) yapılır. Her epoch sonunda doğrulama katındaki makro F1 ölçülür; en iyi epoch'un ağırlıkları saklanır ve 8 epoch boyunca iyileşme olmazsa eğitim erken durdurulur. Eğitim sırasında veri artırma olarak spektrogram zaman ekseninde $\pm 20$ çerçeve ($\pm 0{,}4$ s) ve frekans ekseninde $\pm 2$ Mel bandı dairesel olarak kaydırılır; frekans kaydırma, ara raporda planlanan perde değiştirmenin hesaplama açısından ucuz bir yaklaşığıdır. Veri artırmada bilinçli olarak gürültü \emph{kullanılmamıştır}: gürültü eklenmiş örneklerle eğitilen bir model, gürültü deneylerinde haksız bir avantaj elde eder ve iki modelin gürültüye dayanıklılığı adil biçimde karşılaştırılamaz.
+
+\altaltbaslik{Deney düzeni ve veri bölme}
+
+Veri seti, sınıf oranları korunarak 5 kata ayrılmıştır (scikit-learn \texttt{StratifiedGroupKFold}). Bölme klip bazında değil \emph{kaynak kayıt} bazında yapılır: aynı orijinal kayıttan kesilmiş tüm parçalar aynı kata düşer. Bu, veri sızıntısını önlemek için zorunludur; örneğin UrbanSound8K'daki silah klipleri az sayıda uzun kayıttan kesilmiş parçalardır (tek bir kayıttan 25 parçaya kadar). Bu parçalar hem eğitim hem test kümesine düşseydi model testte aslında ezberlediği bir kaydı görecek ve sonuçlar olduğundan iyi çıkacaktı (ara rapordaki R3 riski).
+
+Grup kimliği olarak Freesound kayıt numarası kullanılmıştır. ESC-50, UrbanSound8K ve FSD50K'nın üçü de Freesound platformundaki kayıtlardan derlendiği için aynı kayıt birden fazla veri setinde bulunabilir. Ortak grup kimliği sayesinde aynı kayıt hangi veri setinden gelirse gelsin aynı kata düşer. Aynı kaydın farklı veri setlerinde farklı sınıflara eşlendiği iki durum tespit edilmiş ve bu kayıtlar çıkarılmıştır.
+
+Her turda bir kat test, bir sonraki kat doğrulama, kalan üç kat eğitim kümesi olarak kullanılır (yaklaşık \%60/\%20/\%20). Hiperparametreler, en iyi epoch ve model seçimi yalnızca doğrulama katında yapılır; test katı yalnızca son ölçümde kullanılır. İşlem her kat bir kez test kümesi olacak şekilde beş kez tekrarlanır ve sonuçlar beş turun ortalaması $\pm$ standart sapması olarak raporlanır. Kat atamaları \texttt{metadata.csv} dosyasında saklanır ve kod deposunda tutulur; böylece tüm ekip üyeleri ve tüm deneyler birebir aynı bölmeyi kullanır.
+
+\altaltbaslik{Gürültü ekleme}
+
+Gürültü deneylerinde test kliplerine gürültü havuzundan seçilen bir kayıt, hedef sinyal-gürültü oranında (SNR) eklenir. Gürültü $n$, ölçek katsayısı $k$ ile çarpılarak karıştırılır:
+\begin{equation}
+\tilde{y} = y + k\, n, \qquad k = \sqrt{\frac{P_y}{P_n \cdot 10^{\mathrm{SNR}/10}}}, \qquad P_y = \frac{1}{|A|}\sum_{t \in A} y[t]^2
+\label{eq:snr}
+\end{equation}
+Burada $P_n$ gürültünün ortalama gücüdür. Sinyal gücü $P_y$, klibin tamamı yerine yalnızca \emph{aktif} çerçeveler ($A$: enerjisi en yüksek çerçevenin $-30$~dB'ine kadar olan 20~ms'lik çerçeveler) üzerinden hesaplanır. Bu tanım kısa olaylar için önemlidir: 0,3 saniyelik bir silah sesinin gücü 2 saniyelik klibin tamamı üzerinden hesaplansaydı sinyal gücü olduğundan düşük, dolayısıyla gerçek SNR hedeften çok daha düşük olurdu. Karışım $[-1, 1]$ aralığını aşarsa sinyal ve gürültü birlikte ölçeklenir; bu işlem SNR'yi değiştirmez. Her test klibine hangi gürültü kaydının ve hangi başlangıç noktasının ekleneceği sabit bir tohumdan türetilir. Böylece SVM ve CNN birebir aynı gürültülü kliplerle test edilir.
+
+\altaltbaslik{Değerlendirme ölçütleri}
+
+Her test katında doğruluk, sınıf bazında kesinlik, duyarlılık ve F1-skoru ile karışıklık matrisi hesaplanır. Sınıflar dengesiz olduğundan temel ölçüt olarak dört sınıfın F1-skorlarının aritmetik ortalaması olan \emph{makro F1} kullanılır. Ayrıca güvenlik uygulaması açısından iki ölçüt ayrıca izlenir: tehlike sınıflarındaki duyarlılık (gerçek bir tehlikenin kaçırılmaması) ve normal seslerin yanlışlıkla tehlike olarak etiketlenme oranı (yanlış alarm):
+\begin{equation}
+\mathrm{F1}_c = \frac{2\, P_c\, R_c}{P_c + R_c}, \qquad
+\text{makro F1} = \frac{1}{4}\sum_{c} \mathrm{F1}_c, \qquad
+\text{yanlış alarm} = \frac{\#\{\text{normal} \rightarrow \text{tehlike}\}}{\#\{\text{normal}\}}
+\label{eq:metrik}
+\end{equation}
+Bu ölçütler, ara raporda tanımlanan başarı kriterlerinin (BK-1--BK-8, BK-13) doğrudan karşılığıdır. Değerlendirme modülü sonuçları otomatik olarak bu kriterlerle karşılaştırıp her biri için ``geçti/kaldı'' tablosu üretir.
+
+\altaltbaslik{Yazılım, donanım ve geliştirme ortamı}
+
+Projenin tamamı Python ile geliştirilmiştir. Ses işleme için librosa~\cite{mcfee2015} ve soundfile, klasik makine öğrenmesi için scikit-learn~\cite{pedregosa2011}, derin öğrenme için PyTorch~\cite{paszke2019}, görselleştirme için Matplotlib, arayüz için Gradio~\cite{abid2019} kullanılmaktadır. Kod GitHub üzerinde tutulmakta; her değişiklik ayrı bir dalda geliştirilip \emph{pull request} ile incelendikten sonra ana dala birleştirilmektedir. Model eğitimi ve deneyler Google Colab ortamında (CNN için NVIDIA T4 GPU) yürütülmekte, veri setleri ve ara çıktılar ekip üyelerinin paylaştığı Google Drive klasöründe saklanmaktadır. Tüm araçlar ücretsiz ve açık kaynaktır; harici bir API veya veritabanı kullanılmamaktadır.
+
+\altbaslik{Kullanılan Teknolojilerin Güvenilirlik, Kararlılık, Hata Toleransı ve Veri Bütünlüğü Açısından Değerlendirilmesi}
+
+\textbf{Tekrarlanabilirlik ve kararlılık.} Tüm rastgele tohumlar (Python, NumPy, PyTorch) tek bir yapılandırma değerinden sabitlenmekte, PyTorch deterministik modda çalıştırılmaktadır. Veri bölmesi \texttt{metadata.csv} ile kayıt altına alınmıştır. Gürültü ataması da tohumdan türetildiği için aynı deney iki kez çalıştırıldığında aynı test klipleri, aynı gürültüyle oluşturulur (FOG-2). Model kararlılığı tek bir bölme yerine beş katın standart sapmasıyla ölçülmektedir (BK-13).
+
+\textbf{Veri bütünlüğü.} Veri hazırlama modülü her çalıştırmada üç kontrol yapar: (i) her kaynak kaydın yalnızca bir katta yer aldığı doğrulanır, aksi halde çalışma durdurulur; (ii) farklı sınıflara eşlenen aynı kayıtlar çıkarılır; (iii) seçilmiş olup diskte bulunmayan FSD50K klipleri sayılarak raporlanır. \texttt{metadata.csv} ve gürültü havuzu listesinde dosya yolları veri klasörüne göre göreli tutulur; böylece aynı dosya hem kişisel bilgisayarlarda hem Colab'da değişiklik yapılmadan kullanılabilir. Öznitelik önbelleğinin adı ön işleme ayarını (dolgu yöntemi) içerir ve her model hangi dolgu yöntemiyle eğitildiğini kendi dosyasında saklar. Değerlendirme modülü, uyumsuz bir modelle karşılaştığında sessizce yanlış sonuç üretmek yerine açık bir hata mesajıyla durur.
+
+\textbf{Hata toleransı.} Colab oturumları zaman sınırlıdır ve kesilebilir. CNN eğitimi her epoch sonunda kontrol noktası (checkpoint) kaydeder; karşılaştırma betikleri her turun sonucunu ayrı bir dosyaya yazar. Oturum koptuğunda aynı komut yeniden çalıştırıldığında biten turlar atlanır ve kalan yerden devam edilir. Uzun öznitelik çıkarma işlemleri önbelleğe alındığından bir kez yapılır.
+
+\textbf{Doğrulanmış yazılım.} Ara raporda her fonksiyonel gereksinim için tanımlanan doğrulama yöntemi otomatik birim testlerine dönüştürülmüştür (40'ı aşkın test). Örneğin FG-1 ve FG-2 için 8--48 kHz, mono ve stereo, 0,5--10 saniye uzunluğundaki dosyaların 16 kHz mono ve 2 saniyeye dönüştüğü; FG-5 için eklenen gürültünün ölçülen SNR'sinin hedefle 0,1 dB içinde eşleştiği; FG-6 için metriklerin scikit-learn ile aynı sonucu verdiği test edilmektedir. Testler her deney notebook'unun başında otomatik olarak çalıştırılmaktadır.
+
+\textbf{Gizlilik.} Prototip tamamen yerel çalışır; yüklenen ses dosyası hiçbir sunucuya gönderilmez ve kaydedilmez (FOG-4).
