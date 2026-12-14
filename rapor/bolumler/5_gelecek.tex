@@ -14,7 +14,7 @@ Bu bölümde, proje tamamlanana kadar yapılması planlanan çalışmalar ara ra
 
 Bu dönemin ilk sonuçları, iyileştirme çalışmalarının hangi noktalara odaklanması gerektiğini somut olarak göstermiştir (Bölüm~4).
 \begin{itemize}
-\item \textbf{SVM hiperparametre aramasının genişletilmesi:} İki turda en iyi $C$ değeri ızgaranın üst sınırında çıktığı için arama $C \in \{0{,}1, \dots, 1000\}$ aralığına genişletilecektir. Ara raporda planlanan RF ve k-NN modelleri, aynı MFCC vektörleri üzerinde ek klasik referanslar olarak denenecektir (BK-2).
+\item \textbf{Klasik referansların genişletilmesi:} Ara raporda planlanan RF ve k-NN modelleri, aynı MFCC vektörleri üzerinde ek klasik referanslar olarak denenecek; SVM'nin hiperparametre ızgarası da genişletilecektir (BK-2).
 \item \textbf{Veri artırma:} Birinci dönemde kullanılmayan veri artırma, CNN için SpecAugment~\cite{park2019} ile birlikte yalnızca eğitim katlarına uygulanarak değerlendirilecek; etkisi doğrulama katında ölçülecektir (BK-2, BK-3).
 \item \textbf{Dolgu kestirmesinin kaynağında kapatılması:} SVM'nin MFCC istatistiklerinin yalnızca klibin gerçek ses bölümünden (dolgu hariç) hesaplanması denenecek. Bu yöntemin sessizlik dolgusunun dolgusuz kliplerdeki avantajını koruyarak dolgulu kliplerdeki kestirmeyi ortadan kaldırması beklenmektedir.
 \item \textbf{CNN eğitiminin kararlı hâle getirilmesi:} Doğrulama F1 değerindeki büyük dalgalanmayı ve gürültülü koşullardaki yüksek turlar arası dağılımı azaltmak için daha düşük öğrenme hızları ($3\times10^{-4}$, $10^{-4}$), öğrenme hızı ısındırma ve daha uzun erken durdurma sabrı doğrulama katında karşılaştırılacaktır (BK-13).
@@ -25,11 +25,11 @@ Bu dönemin ilk sonuçları, iyileştirme çalışmalarının hangi noktalara od
 
 \altbaslik{İP-4: Gürültü Testleri ve Karşılaştırma (11 -- 31 Mart 2027)}
 
-Gürültü deneylerinin altyapısı bu dönem tamamlanmış ve ilk sonuçlar alınmıştır (Bölüm~\ref{sec:gurultu}). Ön sonuçlar iki modelin de 10 dB'de yaklaşık 20 puan kaybettiğini ve gürültünün tehlike seslerini ``normal'' olarak sınıflandırmaya ittiğini göstermiştir. Bu nedenle İP-4'ün kapsamı, yalnızca ölçüm yapmaktan dayanıklılığı artırmaya doğru genişletilmiştir:
+Gürültü deneylerinin altyapısı bu dönem tamamlanmış ve ilk sonuçlar alınmıştır (Bölüm~\ref{sec:gurultu}). Ön sonuçlar 10 dB'de makro F1 kaybının CNN'de 19,3, SVM'de 28,5 puan olduğunu, kaybın büyük kısmının kısa (dolgulu) kliplerden geldiğini ve gürültünün tehlike seslerini ``normal'' olarak sınıflandırmaya ittiğini göstermiştir. Bu nedenle İP-4'ün kapsamı, yalnızca ölçüm yapmaktan dayanıklılığı artırmaya doğru genişletilmiştir:
 \begin{itemize}
 \item \textbf{Nihai ölçüm:} İP-3'te iyileştirilen modellerle 6 deney koşulunun yeniden çalıştırılması; BK-6 (10 dB'de makro F1 kaybı $\leq 10$ puan) ve BK-7 (10 dB'de tehlike duyarlılığı $\geq$ \%80) kriterlerinin ölçülmesi.
 \item \textbf{Gürültüyle eğitim (ek deney koşulu):} Ara raporda gürültü, karşılaştırmanın adil kalması için eğitimde bilinçli olarak kullanılmamıştı. Ön sonuçlar bu kararın bedelinin yüksek olduğunu göstermiştir. Ana karşılaştırma korunarak, \emph{iki modele de aynı biçimde} uygulanan gürültüyle eğitimin ayrı bir koşul olarak eklenmesi danışmanla birlikte değerlendirilecektir. Eğitimde kullanılacak gürültü, test gürültüsünden ayrı bir havuzdan seçilecektir.
-\item \textbf{Hata analizi:} Gürültülü koşulda kaçırılan tehlike kliplerinin hangi gürültü türlerine ve hangi kaynak veri setine yoğunlaştığının incelenmesi; çığlık sınıfının neden bu kadar kırılgan olduğunun ve turlar arasındaki büyük dağılımın açıklanması.
+\item \textbf{Hata analizi:} Gürültülü koşulda kaçırılan tehlike kliplerinin hangi gürültü türlerine ve hangi kaynak veri setine yoğunlaştığının incelenmesi; dolgulu kliplerdeki büyük kaybın ne kadarının sessizlik ipucunun kaybolmasından, ne kadarının kısa olayların gürültüde örtülmesinden kaynaklandığının ayrıştırılması; çığlık sınıfının neden bu kadar kırılgan olduğunun ve turlar arasındaki büyük dağılımın açıklanması.
 \item Bölüm~4'te öne sürülen hipotezin, yani SVM'nin dolgu ipucunu MFCC istatistikleri üzerinden kullandığı açıklamasının sınanması.
 \item Bu iş paketi İP-3'teki nihai hiperparametrelere bağlıdır; nihai gürültü ölçümleri ancak modeller sabitlendikten sonra yapılabilir.
 \end{itemize}

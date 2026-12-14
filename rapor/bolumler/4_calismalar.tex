@@ -160,7 +160,7 @@ Gürültü ekleme modülü, Denklem~\ref{eq:snr} ile tanımlanan SNR'yi hedeflen
 \item \emph{Tekrar dolgusu:} eğitim ve test, klibin kendisini tekrar ederek dolduruluyor;
 \item \emph{Sessizlikle eğit, tekrarla test:} sessizlik dolgusuyla eğitilen model, dolgusu tekrarla yapılmış test klipleriyle deneniyor.
 \end{enumerate}
-Üçüncü koşul bir kestirme testidir. Model sessizlik ipucuna dayanıyorsa, test kliplerinden bu ipucu kaldırıldığında başarısı belirgin biçimde düşer. Etki ancak dolgulu kliplerde görülebileceği için sonuçlar dolgulu ve dolgusuz test klipleri için ayrıca hesaplanmıştır.
+CNN bu deneyde, birinci dönem kararına uygun olarak veri artırması olmadan eğitilmiştir. Üçüncü koşul bir kestirme testidir. Model sessizlik ipucuna dayanıyorsa, test kliplerinden bu ipucu kaldırıldığında başarısı belirgin biçimde düşer. Etki ancak dolgulu kliplerde görülebileceği için sonuçlar dolgulu ve dolgusuz test klipleri için ayrıca hesaplanmıştır.
 
 \begin{table}[H]
 \centering
@@ -175,9 +175,9 @@ Model & Ölçüt & \makecell{Sessizlik\\dolgusu} & \makecell{Tekrar\\dolgusu} & 
  & Doğruluk (dolgulu klipler) & $81{,}0 \pm 3{,}7$ & $78{,}9 \pm 2{,}3$ & $65{,}7 \pm 6{,}4$ \\
  & Doğruluk (dolgusuz klipler) & $77{,}1 \pm 1{,}0$ & $74{,}4 \pm 2{,}1$ & $77{,}1 \pm 1{,}0$ \\
 \midrule
-\multirow{3}{*}{CNN} & Makro F1 & $86{,}1 \pm 2{,}5$ & $85{,}6 \pm 2{,}4$ & $85{,}5 \pm 2{,}8$ \\
- & Doğruluk (dolgulu klipler) & $87{,}9 \pm 3{,}5$ & $88{,}7 \pm 4{,}7$ & $85{,}5 \pm 4{,}6$ \\
- & Doğruluk (dolgusuz klipler) & $85{,}8 \pm 2{,}0$ & $84{,}8 \pm 1{,}6$ & $85{,}8 \pm 2{,}0$ \\
+\multirow{3}{*}{CNN} & Makro F1 & $87{,}2 \pm 0{,}9$ & $86{,}8 \pm 1{,}0$ & $86{,}4 \pm 1{,}2$ \\
+ & Doğruluk (dolgulu klipler) & $89{,}3 \pm 2{,}7$ & $88{,}8 \pm 2{,}9$ & $86{,}7 \pm 4{,}2$ \\
+ & Doğruluk (dolgusuz klipler) & $87{,}4 \pm 0{,}9$ & $86{,}7 \pm 1{,}5$ & $87{,}4 \pm 0{,}9$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -192,62 +192,63 @@ Model & Ölçüt & \makecell{Sessizlik\\dolgusu} & \makecell{Tekrar\\dolgusu} & 
 \textbf{Bulgular.} Sonuçlar Tablo~\ref{tab:dolgu} ve Şekil~\ref{fig:dolgu}'de verilmiştir.
 \begin{itemize}
 \item \textbf{SVM kestirmeyi kullanmaktadır.} Sessizlikle eğitilen SVM, dolgulu test kliplerinde \%81,0 doğruluk elde ederken aynı klipler tekrar dolgusuyla verildiğinde doğruluk \%65,7'ye düşmektedir (15,3 puan). Dolgusuz kliplerde ise hiçbir değişiklik yoktur (\%77,1). Yani SVM'nin dolgulu kliplerdeki başarısının bir bölümü sesin içeriğinden değil, sondaki sessizlikten gelmektedir. Sessizlik dolgusunda SVM'nin elde ettiği 2,3 puanlık makro F1 üstünlüğü bu nedenle gerçek bir başarı değildir.
-\item \textbf{CNN kestirmeyi kullanmamaktadır.} Sessizlikle eğitilen CNN'in tekrar dolgulu testteki kaybı 0,6 puandır ve katlar arası standart sapmanın (2,5 puan) çok altındadır. İki dolgu yöntemi arasındaki fark (0,5 puan) da anlamlı değildir.
+\item \textbf{CNN kestirmeyi belirgin biçimde kullanmamaktadır.} Sessizlikle eğitilen CNN'in tekrar dolgulu testteki makro F1 kaybı 0,8 puan, dolgulu kliplerdeki doğruluk kaybı 2,6 puandır (SVM'de 15,3 puan); bu değerler katlar arası dağılım içinde kalmaktadır. İki dolgu yöntemi arasındaki fark (0,4 puan) anlamlı değildir.
 \item \textbf{Olası açıklama.} SVM'ye verilen MFCC vektörü, katsayıların klip boyunca ortalaması ve standart sapmasından oluşur. Klibin yarısı sessizlik olduğunda bu istatistikler belirgin biçimde kayar, sessizlik oranı vektörde tek bir yön gibi okunabilir hâle gelir. CNN ise yerel zaman-frekans desenlerini öğrenir ve global ortalama havuzlama ile birleştirir; sessiz bölgeler bu desenlere katkı yapmaz. Bu açıklama bir hipotezdir ve doğrulanması gelecek çalışmalar arasındadır.
 \end{itemize}
 
-\textbf{Karar.} Danışmanla birlikte \emph{sessizlik dolgusunun} korunmasına karar verilmiştir. Gerçek kullanıma en yakın ölçü dolgusuz kliplerdir: bu kliplerin sesi iki yöntemde de birebir aynıdır ve uzun kayıtların işlenmesinde (Bölüm~\ref{sec:uzun}) pencerelerin neredeyse hiçbiri dolgu içermez. Dolgusuz kliplerde sessizlikle eğitilen SVM, tekrar dolgusuyla eğitilene göre beş turun beşinde daha başarılıdır (\%77,1'e karşı \%74,4). Tekrar dolgusunun kısa bir olayı yapay biçimde ritmik hâle getirerek öğrenmeye zarar veriyor olabileceği düşünülmektedir; bu bir hipotezdir ve ölçülmemiştir. Sessizlik dolgusunun yarattığı kestirme etkisini görünür kılmak için tüm sonuç tablolarında dolgusuz kliplerdeki doğruluk ayrıca raporlanmaktadır. Kestirmenin kaynağını kapatırken sessizlik dolgusunun avantajını koruyan bir alternatif, yani SVM'nin MFCC istatistiklerinin yalnızca klibin gerçek ses bölümünden hesaplanması, ikinci döneme bırakılmıştır. Önbellek ve model dosyalarının adı ve içeriği dolgu yöntemini kaydettiği için farklı ayarla üretilmiş bir dosyanın yanlışlıkla kullanılması engellenmiştir.
+\textbf{Karar.} Danışmanla birlikte \emph{sessizlik dolgusunun} korunmasına karar verilmiştir. Gerçek kullanıma en yakın ölçü dolgusuz kliplerdir: bu kliplerin sesi iki yöntemde de birebir aynıdır ve uzun kayıtların işlenmesinde (Bölüm~\ref{sec:uzun}) pencerelerin neredeyse hiçbiri dolgu içermez. Dolgusuz kliplerde sessizlikle eğitilen SVM, tekrar dolgusuyla eğitilene göre beş turun beşinde daha başarılıdır (\%77,1'e karşı \%74,4). CNN'de iki yöntem arasında anlamlı bir fark bulunmamaktadır. Tekrar dolgusunun kısa bir olayı yapay biçimde ritmik hâle getirerek öğrenmeye zarar veriyor olabileceği düşünülmektedir; bu bir hipotezdir ve ölçülmemiştir. Sessizlik dolgusunun yarattığı kestirme etkisini görünür kılmak için tüm sonuç tablolarında dolgusuz kliplerdeki doğruluk ayrıca raporlanmaktadır. Kestirmenin kaynağını kapatırken sessizlik dolgusunun avantajını koruyan bir alternatif, yani SVM'nin MFCC istatistiklerinin yalnızca klibin gerçek ses bölümünden hesaplanması, ikinci döneme bırakılmıştır. Önbellek ve model dosyalarının adı ve içeriği dolgu yöntemini kaydettiği için farklı ayarla üretilmiş bir dosyanın yanlışlıkla kullanılması engellenmiştir.
 
 \altbaslik{İlk Model Sonuçları}
 \label{sec:ilk_sonuc}
 
-Tablo~\ref{tab:ilk_sonuc}, tekrar dolgusuyla eğitilen iki modelin temiz test verisindeki ilk sonuçlarını göstermektedir. Bu sonuçlar ikinci dönemde yapılacak hiperparametre iyileştirmesinden \emph{önceki} başlangıç seviyesini temsil etmektedir. Gürültülü koşullardaki sonuçlar Bölüm~\ref{sec:gurultu}'de verilmektedir.
+Tablo~\ref{tab:ilk_sonuc}, sessizlik dolgusuyla ve veri artırması olmadan eğitilen iki modelin temiz test verisindeki sonuçlarını göstermektedir. Bu sonuçlar ikinci dönemde yapılacak hiperparametre iyileştirmesinden \emph{önceki} başlangıç seviyesini temsil etmektedir. Gürültülü koşullardaki sonuçlar Bölüm~\ref{sec:gurultu}'de verilmektedir.
 
 \begin{table}[H]
 \centering
-\caption{Temiz test verisinde ilk sonuçlar (tekrar dolgusu, 5 kat, \%) ve başarı kriterleriyle karşılaştırma}
+\caption{Temiz test verisinde ilk sonuçlar (sessizlik dolgusu, veri artırması yok, 5 kat, \%) ve başarı kriterleriyle karşılaştırma}
 \label{tab:ilk_sonuc}
 \small
 \begin{tabular}{@{}l l c c c@{}}
 \toprule
  & Ölçüt & SVM (MFCC) & CNN (log-Mel) & Hedef \\
 \midrule
-BK-1 & Doğruluk & $75{,}8 \pm 1{,}4$ & $86{,}1 \pm 2{,}2$ & $\geq 90$ \\
-BK-2 & Makro F1 & $74{,}7 \pm 1{,}1$ & $\mathbf{85{,}6 \pm 2{,}4}$ & $\geq 85$ \\
-\multirow{3}{*}{BK-3} & Duyarlılık: silah & $81{,}9$ & $89{,}0$ & \multirow{3}{*}{$\geq 90$} \\
- & Duyarlılık: cam & $78{,}6$ & $88{,}6$ & \\
- & Duyarlılık: çığlık & $63{,}0$ & $84{,}6$ & \\
-\multirow{3}{*}{BK-4} & Kesinlik: silah & $76{,}2$ & $84{,}7$ & \multirow{3}{*}{$\geq 85$} \\
- & Kesinlik: cam & $77{,}0$ & $\mathbf{88{,}5}$ & \\
- & Kesinlik: çığlık & $75{,}2$ & $79{,}1$ & \\
-BK-5 & Yanlış alarm (normal $\rightarrow$ tehlike) & $25{,}3 \pm 7{,}8$ & $16{,}3 \pm 2{,}8$ & $\leq 5$ \\
-BK-13 & Makro F1 standart sapması (puan) & $\mathbf{1{,}1}$ & $\mathbf{2{,}4}$ & $\leq 3$ \\
+BK-1 & Doğruluk & $78{,}3 \pm 1{,}4$ & $88{,}0 \pm 1{,}2$ & $\geq 90$ \\
+ & Doğruluk (dolgusuz klipler) & $77{,}1 \pm 1{,}0$ & $87{,}4 \pm 0{,}9$ & -- \\
+BK-2 & Makro F1 & $77{,}0 \pm 1{,}7$ & $\mathbf{87{,}2 \pm 0{,}9}$ & $\geq 85$ \\
+\multirow{3}{*}{BK-3} & Duyarlılık: silah & $85{,}9$ & $88{,}1$ & \multirow{3}{*}{$\geq 90$} \\
+ & Duyarlılık: cam & $81{,}6$ & $\mathbf{90{,}6}$ & \\
+ & Duyarlılık: çığlık & $65{,}7$ & $81{,}0$ & \\
+\multirow{3}{*}{BK-4} & Kesinlik: silah & $77{,}9$ & $\mathbf{91{,}0}$ & \multirow{3}{*}{$\geq 85$} \\
+ & Kesinlik: cam & $75{,}9$ & $\mathbf{89{,}7}$ & \\
+ & Kesinlik: çığlık & $76{,}3$ & $82{,}1$ & \\
+BK-5 & Yanlış alarm (normal $\rightarrow$ tehlike) & $24{,}1 \pm 6{,}1$ & $11{,}1 \pm 2{,}7$ & $\leq 5$ \\
+BK-13 & Makro F1 standart sapması (puan) & $\mathbf{1{,}7}$ & $\mathbf{0{,}9}$ & $\leq 3$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Sonuçlardan şu çıkarımlar yapılmaktadır:
 \begin{itemize}
-\item \textbf{CNN, SVM'den belirgin biçimde üstündür:} makro F1 farkı yaklaşık 11 puandır ve beş turun beşinde de CNN öndedir. CNN, makro F1 (BK-2) ve kararlılık (BK-13) kriterlerini ilk denemede karşılamaktadır.
-\item \textbf{En zayıf sınıf çığlıktır.} Çığlık en az örneğe sahip sınıftır (373 klip) ve tümü tek bir kaynaktan (FSD50K) gelmektedir. SVM'de çığlık duyarlılığı \%63,0'te kalmaktadır.
-\item \textbf{En büyük açık yanlış alarm oranıdır.} CNN'de normal seslerin yaklaşık altıda biri tehlike olarak etiketlenmektedir (\%16,3; hedef \%5). Normal sınıfa bilinçli olarak eklenen zor örnekler (havai fişek, kapı çarpması) bu oranı artıran başlıca etken olarak beklenmektedir. Hangi alt kategorilerin karıştığı ikinci dönemde karışıklık matrisleri üzerinden incelenecektir.
-\item \textbf{CNN eğitimi kararsızdır.} İlk birkaç epoch'tan sonra bile doğrulama makro F1 değeri epoch'tan epoch'a yaklaşık 70 ile 88 arasında dalgalanmaktadır (Şekil~\ref{fig:egitim}). Erken durdurmanın seçtiği en iyi epoch turdan tura 6 ile 23 arasında değişmektedir. Öğrenme hızının yüksek olması ve doğrulama kümesinin küçük olması olası nedenlerdir.
-\item \textbf{SVM hiperparametre aralığı yetersiz olabilir.} İki turda en iyi $C$ değeri, arama ızgarasının üst sınırı olan 100 çıkmıştır. Daha büyük değerlerin denenmesi gerekmektedir.
+\item \textbf{CNN, SVM'den belirgin biçimde üstündür:} makro F1 farkı 10,2 puandır ve beş turun beşinde de CNN öndedir. CNN, makro F1 (BK-2) ve kararlılık (BK-13) kriterlerini ilk denemede karşılamaktadır. Cam sınıfında duyarlılık, silah ve cam sınıflarında kesinlik hedefleri de karşılanmaktadır.
+\item \textbf{Veri artırmanın kaldırılması CNN'i kötüleştirmemiştir.} Aynı dolgu yöntemiyle, zaman ve frekans kaydırmalı ilk denemede CNN'in makro F1 değeri $86{,}1 \pm 2{,}5$ iken veri artırması olmadan $87{,}2 \pm 0{,}9$'dur. Bu veri seti ve bu artırma yöntemi için kaydırma işleminin fayda sağlamadığı görülmektedir. Daha uygun bir yöntemin (SpecAugment) ikinci dönemde denenmesi planlanmaktadır.
+\item \textbf{En zayıf sınıf çığlıktır.} Çığlık en az örneğe sahip sınıftır (373 klip) ve tümü tek bir kaynaktan (FSD50K) gelmektedir. Çığlık duyarlılığı SVM'de \%65,7, CNN'de \%81,0'dir.
+\item \textbf{En büyük açık yanlış alarm oranıdır.} CNN'de normal seslerin yaklaşık dokuzda biri tehlike olarak etiketlenmektedir (\%11,1; hedef \%5). SVM'de bu oran \%24,1'dir. Normal sınıfa bilinçli olarak eklenen zor örneklerin (havai fişek, kapı çarpması) bu oranı artıran başlıca etken olduğu düşünülmektedir. Hangi alt kategorilerin karıştığı ikinci dönemde karışıklık matrisleri üzerinden incelenecektir.
+\item \textbf{CNN eğitiminde doğrulama başarısı dalgalıdır.} Doğrulama makro F1 değeri epoch'tan epoch'a büyük sıçramalar göstermektedir. Örneğin tur 0'da \%80'in üzerine çıktıktan sonra 12. epoch'ta \%61,9'a düşmektedir (Şekil~\ref{fig:egitim}). Erken durdurmanın seçtiği en iyi epoch turdan tura 13 ile 33 arasında değişmektedir. En iyi epoch doğrulama katında seçildiği için nihai sonuçlar kararlıdır (standart sapma 0,9 puan). Daha düzgün bir eğitim için öğrenme hızının düşürülmesi ikinci dönemde denenecektir.
 \end{itemize}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.9\linewidth]{sekiller/sekil_cnn_egitim_egrisi.png}
-\caption{CNN eğitim eğrisi (tur 0): eğitim kaybı ve doğrulama makro F1. Sessizlik dolgulu model 7. epoch'tan sonra 8 epoch iyileşme göstermediği için erken durdurulmuştur.}
+\caption{CNN eğitim eğrisi (tur 0, veri artırması yok): eğitim kaybı ve doğrulama makro F1. Sessizlik dolgulu model en iyi doğrulama değerine 17. epoch'ta ulaşmış, 8 epoch boyunca iyileşme olmadığı için 25. epoch'ta durdurulmuştur.}
 \label{fig:egitim}
 \end{figure}
 
 \altbaslik{Gürültülü Koşullarda Ön Sonuçlar}
 \label{sec:gurultu}
 
-Ara raporda İP-4'e (Mart 2027) planlanan gürültü deneyleri, değerlendirme altyapısı hazır olduğu için bu dönem ilk kez çalıştırılmıştır. Her iki model, tekrar dolgusuyla yeniden eğitildikten sonra temiz, 20 dB ve 10 dB koşullarında birebir aynı gürültülü test klipleriyle değerlendirilmiştir. Böylece ara rapordaki 6 deney koşulunun tamamı (BK-8) tamamlanmıştır. Sonuçlar, hiperparametre iyileştirmesinden önceki modellerle elde edildiği için \emph{ön sonuç} niteliğindedir.
+Ara raporda İP-4'e (Mart 2027) planlanan gürültü deneyleri, değerlendirme altyapısı hazır olduğu için bu dönem ilk kez çalıştırılmıştır. Her iki model, sessizlik dolgusuyla ve veri artırması olmadan eğitildikten sonra temiz, 20 dB ve 10 dB koşullarında birebir aynı gürültülü test klipleriyle değerlendirilmiştir. Böylece ara rapordaki 6 deney koşulunun tamamı (BK-8) tamamlanmıştır. Sonuçlar, hiperparametre iyileştirmesinden önceki modellerle elde edildiği için \emph{ön sonuç} niteliğindedir.
 
-\textbf{Tekrarlanabilirlik.} Bu çalışmada modeller Colab'da dolgu deneyinden bağımsız olarak yeniden eğitilmiştir. Temiz koşuldaki sonuçlar, Tablo~\ref{tab:ilk_sonuc}'daki değerlerle her iki model için beş turun hepsinde birebir aynı çıkmıştır. Bu, sabitlenmiş tohumların ve deterministik eğitimin beklendiği gibi çalıştığını, yani ara rapordaki FOG-2 gereksiniminin karşılandığını göstermektedir.
+\textbf{Tekrarlanabilirlik.} Bu çalışmada modeller, dolgu deneyinden bağımsız olarak Colab'da yeniden eğitilmiştir. Temiz koşuldaki sonuçlar, Tablo~\ref{tab:dolgu}'daki sessizlik dolgusu sonuçlarıyla her iki model için beş turun hepsinde birebir aynı çıkmıştır. Bu, sabitlenmiş tohumların ve deterministik eğitimin beklendiği gibi çalıştığını, yani ara rapordaki FOG-2 gereksiniminin karşılandığını göstermektedir.
 
 \begin{table}[H]
 \centering
@@ -258,19 +259,23 @@ Ara raporda İP-4'e (Mart 2027) planlanan gürültü deneyleri, değerlendirme a
 \toprule
 Model & Ölçüt & Temiz & 20 dB & 10 dB \\
 \midrule
-\multirow{6}{*}{\makecell[l]{CNN\\(log-Mel)}} & Makro F1 & $85{,}6 \pm 2{,}4$ & $78{,}8 \pm 6{,}4$ & $65{,}8 \pm 10{,}4$ \\
- & Doğruluk & $86{,}1 \pm 2{,}2$ & $80{,}9 \pm 4{,}1$ & $72{,}3 \pm 5{,}2$ \\
- & Duyarlılık: silah & $89{,}0$ & $78{,}4$ & $63{,}1$ \\
- & Duyarlılık: cam & $88{,}6$ & $78{,}3$ & $58{,}2$ \\
- & Duyarlılık: çığlık & $84{,}6$ & $64{,}5$ & $38{,}8$ \\
- & Yanlış alarm & $16{,}3$ & $12{,}6$ & $8{,}8$ \\
+\multirow{8}{*}{\makecell[l]{CNN\\(log-Mel)}} & Makro F1 & $87{,}2 \pm 0{,}9$ & $78{,}6 \pm 2{,}7$ & $67{,}9 \pm 5{,}8$ \\
+ & Doğruluk & $88{,}0 \pm 1{,}2$ & $80{,}9 \pm 1{,}2$ & $72{,}9 \pm 3{,}2$ \\
+ & Doğruluk (dolgusuz klipler) & $87{,}4 \pm 0{,}9$ & $83{,}2 \pm 1{,}3$ & $78{,}2 \pm 4{,}1$ \\
+ & Doğruluk (dolgulu klipler) & $89{,}3 \pm 2{,}7$ & $75{,}9 \pm 2{,}3$ & $60{,}8 \pm 2{,}9$ \\
+ & Duyarlılık: silah & $88{,}1$ & $69{,}9$ & $56{,}2$ \\
+ & Duyarlılık: cam & $90{,}6$ & $84{,}5$ & $69{,}0$ \\
+ & Duyarlılık: çığlık & $81{,}0$ & $57{,}7$ & $39{,}2$ \\
+ & Yanlış alarm & $11{,}1$ & $7{,}7$ & $6{,}6$ \\
 \midrule
-\multirow{6}{*}{\makecell[l]{SVM\\(MFCC)}} & Makro F1 & $74{,}7 \pm 1{,}1$ & $65{,}9 \pm 1{,}8$ & $53{,}7 \pm 3{,}1$ \\
- & Doğruluk & $75{,}8 \pm 1{,}4$ & $69{,}1 \pm 0{,}7$ & $62{,}0 \pm 1{,}1$ \\
- & Duyarlılık: silah & $81{,}9$ & $66{,}2$ & $56{,}2$ \\
- & Duyarlılık: cam & $78{,}6$ & $56{,}6$ & $39{,}6$ \\
- & Duyarlılık: çığlık & $63{,}0$ & $45{,}2$ & $22{,}5$ \\
- & Yanlış alarm & $25{,}3$ & $18{,}0$ & $15{,}6$ \\
+\multirow{8}{*}{\makecell[l]{SVM\\(MFCC)}} & Makro F1 & $77{,}0 \pm 1{,}7$ & $62{,}8 \pm 4{,}1$ & $48{,}5 \pm 3{,}1$ \\
+ & Doğruluk & $78{,}3 \pm 1{,}4$ & $67{,}6 \pm 2{,}1$ & $60{,}0 \pm 1{,}5$ \\
+ & Doğruluk (dolgusuz klipler) & $77{,}1 \pm 1{,}0$ & $73{,}3 \pm 1{,}9$ & $68{,}1 \pm 1{,}8$ \\
+ & Doğruluk (dolgulu klipler) & $81{,}0 \pm 3{,}7$ & $54{,}6 \pm 8{,}3$ & $41{,}9 \pm 5{,}4$ \\
+ & Duyarlılık: silah & $85{,}9$ & $58{,}9$ & $46{,}9$ \\
+ & Duyarlılık: cam & $81{,}6$ & $50{,}0$ & $28{,}3$ \\
+ & Duyarlılık: çığlık & $65{,}7$ & $40{,}9$ & $18{,}1$ \\
+ & Yanlış alarm & $24{,}1$ & $13{,}8$ & $9{,}6$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -291,15 +296,15 @@ Model & Ölçüt & Temiz & 20 dB & 10 dB \\
 
 Sonuçlar Tablo~\ref{tab:gurultu}, Şekil~\ref{fig:snr_f1} ve Şekil~\ref{fig:cm_cnn}'de verilmiştir. Başlıca bulgular şunlardır:
 \begin{itemize}
-\item \textbf{CNN her gürültü seviyesinde öndedir.} CNN'in makro F1 üstünlüğü temizde 10,9, 20 dB'de 12,9, 10 dB'de 12,1 puandır. CNN temizde beş turun beşinde, gürültülü koşullarda ise beş turun dördünde SVM'den daha iyidir.
-\item \textbf{İki model de gürültüden benzer ölçüde etkilenmektedir.} 10 dB'de makro F1 kaybı CNN'de 19,8, SVM'de 21,0 puandır. Ara rapordaki 10 puanlık sınır (BK-6) iki modelde de aşılmaktadır. Derin öğrenme modelinin temiz veride sağladığı üstünlük gürültüde korunmakta, ancak gürültüye karşı ek bir dayanıklılık sağlamamaktadır.
-\item \textbf{Gürültü, tehlikeleri ``normal'' olarak sınıflandırmaya itmektedir.} 10 dB'de CNN çığlık kliplerinin \%60'ını, cam kliplerinin \%36'sını ve silah kliplerinin \%30'unu normal olarak etiketlemektedir (Şekil~\ref{fig:cm_cnn}). Tehlike sınıfları arasındaki karışma ise azdır. Gürültü havuzu yağmur, rüzgâr, trafik ve klima gibi ortam seslerinden oluştuğu için gürültülü bir tehlike sesi modele bir ortam sesine benzemektedir.
-\item \textbf{Yanlış alarm oranındaki düşüş bir iyileşme değildir.} Gürültü arttıkça yanlış alarm oranı azalmaktadır (CNN'de \%16,3'ten \%8,8'e). Ancak bu, modelin genel olarak ``normal'' demeye yönelmesinin bir sonucudur ve aynı anda tehlike duyarlılığı \%87,4'ten \%53,4'e düşmektedir. Güvenlik açısından gürültülü ortamda tehlikeleri kaçıran bir model, yanlış alarm veren bir modelden daha risklidir.
-\item \textbf{En kırılgan sınıf çığlıktır.} CNN'in çığlık duyarlılığı 10 dB'de \%38,8'e düşmekte ve turlar arasında çok büyük bir dağılım göstermektedir (standart sapma 26,8 puan). Çığlığın harmonik yapısı geniş bantlı gürültüyle kolayca örtülmektedir. Ayrıca sınıfın tek kaynaktan ve az örnekten oluşması modelin bu sınıfta genelleme gücünü sınırlamaktadır.
-\item \textbf{CNN gürültüde daha az kararlıdır.} CNN'in makro F1 standart sapması temizde 2,4 puandan 10 dB'de 10,4 puana çıkarken SVM'de 3,1 puanda kalmaktadır. CNN'in gürültüye tepkisi turdan tura daha fazla değişmektedir; bu durum Bölüm~\ref{sec:ilk_sonuc}'te gözlenen eğitim kararsızlığıyla ilişkili olabilir.
+\item \textbf{CNN gürültüye SVM'den daha dayanıklıdır.} 10 dB'de makro F1 kaybı CNN'de 19,3, SVM'de 28,5 puandır. CNN'in üstünlüğü gürültü arttıkça büyümektedir: temizde 10,2, 20 dB'de 15,8, 10 dB'de 19,4 puan. CNN üç koşulun hepsinde beş turun beşinde SVM'den daha iyidir. Bununla birlikte ara rapordaki 10 puanlık kayıp sınırı (BK-6) iki modelde de aşılmaktadır.
+\item \textbf{Kaybın büyük kısmı kısa (dolgulu) kliplerden gelmektedir.} Dolgusuz kliplerde 10 dB'deki doğruluk kaybı CNN'de 9,2, SVM'de 9,0 puandır. Dolgulu kliplerde ise kayıp CNN'de 28,5, SVM'de 39,1 puana çıkmaktadır. Bunun iki nedeni vardır. Birincisi, gürültü klibin tamamına eklendiği için dolgu bölümü artık sessiz değildir ve Bölüm~\ref{sec:dolgu}'deki sessizlik ipucu ortadan kalkar; bu, SVM'nin daha büyük kaybını da açıklamaktadır. İkincisi, kısa olaylar zaten az enerji taşıdığı için gürültü içinde daha kolay örtülür. Mevcut deney bu iki etkiyi birbirinden ayıramamaktadır. Gerçek kullanıma daha yakın olan dolgusuz kliplerdeki kayıp, 10 puanlık sınırın altında kalmaktadır.
+\item \textbf{Gürültü, tehlikeleri ``normal'' olarak sınıflandırmaya itmektedir.} 10 dB'de CNN çığlık kliplerinin \%61'ini, silah kliplerinin \%37'sini ve cam kliplerinin \%28'ini normal olarak etiketlemektedir (Şekil~\ref{fig:cm_cnn}). Tehlike sınıfları arasındaki karışma ise azdır. Gürültü havuzu yağmur, rüzgâr, trafik ve klima gibi ortam seslerinden oluştuğu için gürültülü bir tehlike sesi modele bir ortam sesine benzemektedir.
+\item \textbf{Yanlış alarm oranındaki düşüş bir iyileşme değildir.} Gürültü arttıkça yanlış alarm oranı azalmaktadır (CNN'de \%11,1'den \%6,6'ya). Ancak bu, modelin genel olarak ``normal'' demeye yönelmesinin bir sonucudur; aynı anda tehlike sınıflarının ortalama duyarlılığı \%86,6'dan \%54,8'e düşmektedir. Güvenlik açısından gürültülü ortamda tehlikeleri kaçıran bir model, yanlış alarm veren bir modelden daha risklidir.
+\item \textbf{En kırılgan sınıf çığlıktır.} CNN'in çığlık duyarlılığı 10 dB'de \%39,2'ye düşmekte ve turlar arasında büyük bir dağılım göstermektedir. Çığlığın harmonik yapısı geniş bantlı gürültüyle kolayca örtülmektedir; sınıfın tek kaynaktan ve az örnekten oluşması da genelleme gücünü sınırlamaktadır.
+\item \textbf{CNN'in turlar arası dağılımı gürültüyle artmaktadır.} CNN'in makro F1 standart sapması temizde 0,9 puandan 10 dB'de 5,8 puana çıkarken SVM'de 1,7'den 3,1 puana çıkmaktadır.
 \end{itemize}
 
-Bu ön sonuçlar, ikinci dönemin öncelikli hedefinin gürültüye dayanıklılık olması gerektiğini göstermektedir. Gürültü, ara rapordaki karar gereği eğitimde kullanılmamaktadır. Gürültü eklenmiş örneklerle eğitimin her iki modele de aynı biçimde uygulandığı ayrı bir deney koşulu, ikinci dönem için danışmanla birlikte değerlendirilecek seçeneklerden biridir (Bölüm~5).
+Bu ön sonuçlar, ikinci dönemin öncelikli hedeflerinden birinin gürültüye dayanıklılık olması gerektiğini göstermektedir. Gürültü, ara rapordaki karar gereği eğitimde kullanılmamaktadır. Gürültü eklenmiş örneklerle eğitimin her iki modele de aynı biçimde uygulandığı ayrı bir deney koşulu, ikinci dönem için danışmanla birlikte değerlendirilecek seçeneklerden biridir (Bölüm~5).
 
 \altbaslik{Prototip Arayüzünün İlk Sürümü}
 
