@@ -5,6 +5,7 @@ Her epoch sonunda checkpoint alınır; Colab oturumu kapanırsa aynı komut kald
   python -m src.train_cnn                      # 5 tur
   python -m src.train_cnn --folds 0 --epochs 5 # hızlı deneme
   python -m src.train_cnn --final              # nihai model (prototip için)
+  python -m src.train_cnn --pad repeat         # tekrar dolgusuyla (ayrı önbellek / model adları)
 """
 import argparse
 
@@ -61,7 +62,7 @@ def fit(Ltr, ytr, Lva=None, yva=None, epochs=40, lr=1e-3, patience=8, bs=32, ckp
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-3)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
     loss_fn = nn.CrossEntropyLoss(weight=w)                  # sınıf ağırlıklandırma (R2)
-    state = {"epoch": 0, "best_f1": -1.0, "best_epoch": 0, "best_state": None, "bad": 0}
+    state = {"epoch": 0, "best_f1": -1.0, "best_epoch": 0, "best_state": None, "bad": 0, "history": []}
 
     if ckpt is not None and ckpt.exists():
         s = torch.load(ckpt, map_location=DEVICE, weights_only=False)
@@ -82,14 +83,17 @@ def fit(Ltr, ytr, Lva=None, yva=None, epochs=40, lr=1e-3, patience=8, bs=32, ckp
         sched.step()
         state["epoch"] = ep + 1
         msg = f"  epoch {ep + 1:3d} kayip={tot / len(Xtr):.4f}"
+        hist = {"epoch": ep + 1, "train_loss": tot / len(Xtr)}
         if Xva is not None:
             f1 = f1_score(yva, predict_logits(model, Xva).argmax(1), average="macro")
             msg += f" dogrulama makroF1={f1:.4f}"
+            hist["val_macro_f1"] = float(f1)
             if f1 > state["best_f1"]:
                 state.update(best_f1=f1, best_epoch=ep + 1, bad=0,
                              best_state={k: v.detach().cpu().clone() for k, v in model.state_dict().items()})
             else:
                 state["bad"] += 1
+        state.setdefault("history", []).append(hist)   # eğitim eğrisi grafiği için
         print(msg)
         if ckpt is not None:
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(),
@@ -100,7 +104,8 @@ def fit(Ltr, ytr, Lva=None, yva=None, epochs=40, lr=1e-3, patience=8, bs=32, ckp
 
     if state["best_state"] is not None:
         model.load_state_dict(state["best_state"])
-    return model, {"mean": mean, "std": std, "best_epoch": state["best_epoch"], "val_macro_f1": state["best_f1"]}
+    return model, {"mean": mean, "std": std, "best_epoch": state["best_epoch"],
+                   "val_macro_f1": state["best_f1"], "history": state.get("history", [])}
 
 
 def save_model(model, info, path):
@@ -121,26 +126,30 @@ if __name__ == "__main__":
     ap.add_argument("--folds", type=int, nargs="*", default=list(range(C.N_FOLDS)))
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--pad", choices=C.PAD_MODES, default=C.PAD_MODE,
+                    help="kısa klip dolgusu; config.PAD_MODE dışındaki mod ayrı önbellek ve model adı kullanır")
     a = ap.parse_args()
     set_seed()
     meta = load_meta()
-    _, L = build_cache(meta, "clean")
+    tag = "clean" if a.pad == C.PAD_MODE else f"clean_{a.pad}"
+    sfx = "" if a.pad == C.PAD_MODE else f"_{a.pad}"          # ör. cnn_repeat_fold0.pt
+    _, L = build_cache(meta, tag, pad=a.pad)
     y = meta["label"].map(C.CLASS_TO_IDX).to_numpy()
     C.MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
     if a.final:
-        ep = int(np.median([load_json(C.RESULTS_DIR / f"cnn_fold{k}_train.json")["best_epoch"]
+        ep = int(np.median([load_json(C.RESULTS_DIR / f"cnn{sfx}_fold{k}_train.json")["best_epoch"]
                             for k in range(C.N_FOLDS)]))
         print(f"[CNN] nihai model, {ep} epoch, tum veri")
         model, info = fit(L, y, epochs=max(ep, 1), lr=a.lr)
-        save_model(model, info, C.MODELS_DIR / "cnn_final.pt")
+        save_model(model, info, C.MODELS_DIR / f"cnn{sfx}_final.pt")
     else:
         for k in a.folds:
             set_seed()
             tr, va, _ = split_indices(meta, k)
             print(f"[CNN] tur {k}: egitim={len(tr)} dogrulama={len(va)} cihaz={DEVICE}")
             model, info = fit(L[tr], y[tr], L[va], y[va], epochs=a.epochs, lr=a.lr,
-                              ckpt=C.MODELS_DIR / f"cnn_fold{k}.ckpt")
-            save_model(model, info, C.MODELS_DIR / f"cnn_fold{k}.pt")
-            save_json({"fold": k, "lr": a.lr, **info}, C.RESULTS_DIR / f"cnn_fold{k}_train.json")
-            (C.MODELS_DIR / f"cnn_fold{k}.ckpt").unlink(missing_ok=True)
+                              ckpt=C.MODELS_DIR / f"cnn{sfx}_fold{k}.ckpt")
+            save_model(model, info, C.MODELS_DIR / f"cnn{sfx}_fold{k}.pt")
+            save_json({"fold": k, "lr": a.lr, "pad": a.pad, **info}, C.RESULTS_DIR / f"cnn{sfx}_fold{k}_train.json")
+            (C.MODELS_DIR / f"cnn{sfx}_fold{k}.ckpt").unlink(missing_ok=True)
