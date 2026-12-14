@@ -25,7 +25,10 @@ CLIP_SAMPLES = int(SR * CLIP_SECONDS)
 #   "repeat" -> klip kendini tekrar ederek uzatılır
 # Veri analizi: sessizlik eklenen klip oranı sınıflar arasında çok farklı (silah %54, normal %14);
 # model "sonda sessizlik var mı" ipucunu öğrenebilir. scripts/dolgu_karsilastirma.py ikisini karşılaştırır.
-PAD_MODE = "zero"   # değiştirilirse data/features/clean_* önbelleği silinip yeniden üretilmeli
+# Kısa klip dolgusu. "repeat" seçildi: sessizlik dolgusu sınıflar arasında eşit dağılmadığı için SVM'nin
+# "sonda sessizlik var mı" kestirmesine dayandığı ölçüldü (results/dolgu_karsilastirma), CNN'de fark yok.
+# Önbellek ve model adları dolgu modunu içerir (features.cache_tag); değiştirmek için önbellek silmeye gerek yok.
+PAD_MODE = "repeat"
 PAD_MODES = ("zero", "repeat")
 
 # ---- Öznitelikler (FG-3) ----

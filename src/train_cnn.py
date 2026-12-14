@@ -131,9 +131,8 @@ if __name__ == "__main__":
     a = ap.parse_args()
     set_seed()
     meta = load_meta()
-    tag = "clean" if a.pad == C.PAD_MODE else f"clean_{a.pad}"
-    sfx = "" if a.pad == C.PAD_MODE else f"_{a.pad}"          # ör. cnn_repeat_fold0.pt
-    _, L = build_cache(meta, tag, pad=a.pad)
+    sfx = "" if a.pad == C.PAD_MODE else f"_{a.pad}"          # ör. cnn_zero_fold0.pt
+    _, L = build_cache(meta, "clean", pad=a.pad)              # önbellek adı dolguya göre (cache_tag)
     y = meta["label"].map(C.CLASS_TO_IDX).to_numpy()
     C.MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -142,6 +141,7 @@ if __name__ == "__main__":
                             for k in range(C.N_FOLDS)]))
         print(f"[CNN] nihai model, {ep} epoch, tum veri")
         model, info = fit(L, y, epochs=max(ep, 1), lr=a.lr)
+        info["pad"] = a.pad
         save_model(model, info, C.MODELS_DIR / f"cnn{sfx}_final.pt")
     else:
         for k in a.folds:
@@ -150,6 +150,7 @@ if __name__ == "__main__":
             print(f"[CNN] tur {k}: egitim={len(tr)} dogrulama={len(va)} cihaz={DEVICE}")
             model, info = fit(L[tr], y[tr], L[va], y[va], epochs=a.epochs, lr=a.lr,
                               ckpt=C.MODELS_DIR / f"cnn{sfx}_fold{k}.ckpt")
+            info["pad"] = a.pad                               # modelle birlikte saklanır
             save_model(model, info, C.MODELS_DIR / f"cnn{sfx}_fold{k}.pt")
-            save_json({"fold": k, "lr": a.lr, "pad": a.pad, **info}, C.RESULTS_DIR / f"cnn{sfx}_fold{k}_train.json")
+            save_json({"fold": k, "lr": a.lr, **info}, C.RESULTS_DIR / f"cnn{sfx}_fold{k}_train.json")
             (C.MODELS_DIR / f"cnn{sfx}_fold{k}.ckpt").unlink(missing_ok=True)

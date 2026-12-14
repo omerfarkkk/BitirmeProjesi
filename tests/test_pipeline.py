@@ -89,3 +89,22 @@ def test_no_leakage_in_folds():                                    # R3
     if not p.exists():
         pytest.skip("metadata.csv yok")
     check_no_leakage(pd.read_csv(p))
+
+
+def test_cache_tag_includes_pad():
+    from src.features import cache_tag
+    assert cache_tag("clean", "zero") == "clean"              # ilk önbelleklerle uyumlu
+    assert cache_tag("clean", "repeat") == "clean_repeat"
+    assert cache_tag("clean_repeat", "repeat") == "clean_repeat"
+    assert cache_tag("snr10", "repeat") == "snr10_repeat"
+
+
+def test_model_pad_mismatch_stops():
+    from src.utils import check_pad, model_pad
+    class M: pass
+    old = M()                                                   # pad_mode_ yok -> eski (zero) model
+    assert model_pad(old) == "zero" and model_pad({"pad": "repeat"}) == "repeat"
+    check_pad({"pad": C.PAD_MODE}, "x")
+    other = "zero" if C.PAD_MODE != "zero" else "repeat"
+    with pytest.raises(SystemExit):
+        check_pad({"pad": other}, "x")
