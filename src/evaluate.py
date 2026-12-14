@@ -90,7 +90,7 @@ def summarize(df):
     num = [c for c in df.columns if c not in ("model", "condition", "fold", "confusion_matrix")]
     order = {"temiz": 0, "20dB": 1, "10dB": 2}
     g = df.groupby(["model", "condition"])[num]
-    summary = g.mean().add_suffix("_mean").join(g.std(ddof=0).add_suffix("_std")).reset_index()
+    summary = g.mean().add_suffix("_mean").join(g.std(ddof=1).add_suffix("_std")).reset_index()   # örneklem std (raporla aynı)
     summary = summary.sort_values(["model", "condition"], key=lambda s: s.map(order) if s.name == "condition" else s)
     summary.to_csv(C.RESULTS_DIR / "summary.csv", index=False)
 

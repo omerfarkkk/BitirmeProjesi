@@ -1,0 +1,58 @@
+% ===================== 5. GELECEK ÇALIŞMALAR =====================
+
+Bu bölümde, proje tamamlanana kadar yapılması planlanan çalışmalar ara rapordaki iş paketleri yapısında verilmektedir. Plan bu dönemin bulgularına göre güncellenmiştir. Her çalışmanın katkı sağladığı başarı kriteri (BK) belirtilmiştir.
+
+\altbaslik{İP-2'nin Tamamlanması (15 Aralık 2026 -- 15 Ocak 2027)}
+
+\begin{itemize}
+\item \textbf{Dolgu kararı:} Danışmanla sessizlik dolgusunda karar kılınmış, dolgusuz kliplerdeki doğruluk değerlendirme çıktılarına eklenmiştir (tamamlandı).
+\item \textbf{Etiket kalitesi kontrolü:} FSD50K'daki \texttt{Shatter} etiketi yalnızca cam kırılmasını değil seramik veya tabak kırılmasını da kapsayabilmektedir. Cam sınıfından ve çığlık sınıfından rastgele seçilen 30--40'ar klip dinlenerek hatalı etiketler belirlenecek ve bir dışlama listesiyle veri setinden çıkarılacaktır. Hata oranı yüksek çıkarsa cam sınıfı için \texttt{Shatter} ve \texttt{Glass} etiketlerinin birlikte aranması değerlendirilecektir.
+\item \textbf{Güz dönemi final raporu ve sunumu.}
+\end{itemize}
+
+\altbaslik{İP-3: Modellerin Geliştirilmesi (1 Şubat -- 10 Mart 2027)}
+
+Bu dönemin ilk sonuçları, iyileştirme çalışmalarının hangi noktalara odaklanması gerektiğini somut olarak göstermiştir (Bölüm~4).
+\begin{itemize}
+\item \textbf{Klasik referansların genişletilmesi:} Ara raporda planlanan RF ve k-NN modelleri, aynı MFCC vektörleri üzerinde ek klasik referanslar olarak denenecek; SVM'nin hiperparametre ızgarası da genişletilecektir (BK-2).
+\item \textbf{Veri artırma:} Birinci dönemde kullanılmayan veri artırma, CNN için SpecAugment~\cite{park2019} ile birlikte yalnızca eğitim katlarına uygulanarak değerlendirilecek; etkisi doğrulama katında ölçülecektir (BK-2, BK-3).
+\item \textbf{Dolgu kestirmesinin kaynağında kapatılması:} SVM'nin MFCC istatistiklerinin yalnızca klibin gerçek ses bölümünden (dolgu hariç) hesaplanması denenecek. Bu yöntemin sessizlik dolgusunun dolgusuz kliplerdeki avantajını koruyarak dolgulu kliplerdeki kestirmeyi ortadan kaldırması beklenmektedir.
+\item \textbf{CNN eğitiminin kararlı hâle getirilmesi:} Doğrulama F1 değerindeki büyük dalgalanmayı ve gürültülü koşullardaki yüksek turlar arası dağılımı azaltmak için daha düşük öğrenme hızları ($3\times10^{-4}$, $10^{-4}$), öğrenme hızı ısındırma ve daha uzun erken durdurma sabrı doğrulama katında karşılaştırılacaktır (BK-13).
+\item \textbf{Yanlış alarm oranının düşürülmesi:} Normal $\rightarrow$ tehlike hatalarının hangi normal alt kategorilerden (havai fişek, kapı çarpması vb.) geldiği karışıklık matrisleri ile incelenecektir. Bulgulara göre karar eşiğinin doğrulama katında ayarlanması ve sınıf ağırlıklarının yeniden düzenlenmesi denenecektir. Hedef, ara rapordaki \%5 sınırına yaklaşmaktır (BK-5).
+\item \textbf{Çığlık sınıfının güçlendirilmesi:} Çığlık en az örneğe sahip ve tek kaynaktan gelen sınıftır. MIVIA veri setine erişim sağlanırsa veriye eklenecektir. Sağlanamazsa veri artırmanın bu sınıf için yoğunlaştırılması değerlendirilecektir (BK-3).
+\item \textbf{Çıktı:} Her iki model için seçilmiş hiperparametreler, 5 tur için eğitilmiş modeller ve tüm veriyle eğitilmiş nihai modeller.
+\end{itemize}
+
+\altbaslik{İP-4: Gürültü Testleri ve Karşılaştırma (11 -- 31 Mart 2027)}
+
+Gürültü deneylerinin altyapısı bu dönem tamamlanmış ve ilk sonuçlar alınmıştır (Bölüm~\ref{sec:gurultu}). Ön sonuçlar 10 dB'de makro F1 kaybının CNN'de 19,3, SVM'de 28,5 puan olduğunu, kaybın büyük kısmının kısa (dolgulu) kliplerden geldiğini ve gürültünün tehlike seslerini ``normal'' olarak sınıflandırmaya ittiğini göstermiştir. Bu nedenle İP-4'ün kapsamı, yalnızca ölçüm yapmaktan dayanıklılığı artırmaya doğru genişletilmiştir:
+\begin{itemize}
+\item \textbf{Nihai ölçüm:} İP-3'te iyileştirilen modellerle 6 deney koşulunun yeniden çalıştırılması; BK-6 (10 dB'de makro F1 kaybı $\leq 10$ puan) ve BK-7 (10 dB'de tehlike duyarlılığı $\geq$ \%80) kriterlerinin ölçülmesi.
+\item \textbf{Gürültüyle eğitim (ek deney koşulu):} Ara raporda gürültü, karşılaştırmanın adil kalması için eğitimde bilinçli olarak kullanılmamıştı. Ön sonuçlar bu kararın bedelinin yüksek olduğunu göstermiştir. Ana karşılaştırma korunarak, \emph{iki modele de aynı biçimde} uygulanan gürültüyle eğitimin ayrı bir koşul olarak eklenmesi danışmanla birlikte değerlendirilecektir. Eğitimde kullanılacak gürültü, test gürültüsünden ayrı bir havuzdan seçilecektir.
+\item \textbf{Hata analizi:} Gürültülü koşulda kaçırılan tehlike kliplerinin hangi gürültü türlerine ve hangi kaynak veri setine yoğunlaştığının incelenmesi; dolgulu kliplerdeki büyük kaybın ne kadarının sessizlik ipucunun kaybolmasından, ne kadarının kısa olayların gürültüde örtülmesinden kaynaklandığının ayrıştırılması; çığlık sınıfının neden bu kadar kırılgan olduğunun ve turlar arasındaki büyük dağılımın açıklanması.
+\item Bölüm~4'te öne sürülen hipotezin, yani SVM'nin dolgu ipucunu MFCC istatistikleri üzerinden kullandığı açıklamasının sınanması.
+\item Bu iş paketi İP-3'teki nihai hiperparametrelere bağlıdır; nihai gürültü ölçümleri ancak modeller sabitlendikten sonra yapılabilir.
+\end{itemize}
+
+\altbaslik{İP-5: Prototip ve Raporlama (20 Mart -- 15 Nisan 2027)}
+
+\begin{itemize}
+\item \textbf{Uzun kayıt modülü:} Bölüm~\ref{sec:uzun}'te tasarlanan kayan pencere yöntemi sınıflandırma modülüne eklenecek; arayüzde zamanlı olay listesi ve olasılık zaman çizelgesi gösterilecektir (Ömer: arayüz). Enerji kapısı ve karar eşikleri doğrulama verisiyle belirlenecektir. Model yeniden eğitilmeyecektir.
+\item \textbf{Uzun kayıt testleri:} Test katlarındaki tehlike klipleri gürültü havuzundan alınan uzun arka plan kayıtlarına bilinen zamanlarda yerleştirilerek yapay uzun kayıtlar üretilecek; olay tabanlı F1~\cite{mesaros2016} başlangıç toleransıyla hesaplanacaktır (Fatıma: SVM ile yapay uzun kayıt testleri).
+\item Arayüzün nihai modellerle entegrasyonu ve testleri: 50 dosyada ortalama sınıflandırma süresi (BK-9, hedef $\leq 2$ s), farklı biçimlerdeki 50 dosyanın hatasız işlenmesi (BK-10), 100 dosyada prototip ile değerlendirme betiğinin aynı sonucu vermesi (BK-11).
+\item Teknik bilgisi olmayan 5 kişiyle kısa kullanıcı denemesi (BK-12).
+\item README'nin ekip dışından biri tarafından izlenerek prototipin 1 saat içinde kurulabildiğinin denenmesi (BK-14). Kullanım kılavuzu ve test raporunun hazırlanması.
+\item Bitirme Çalışması II raporunun tamamlanması (BK-15).
+\item Zaman kalırsa, ara raporda belirtildiği gibi önceden eğitilmiş bir modelin (PANNs veya YAMNet) gömmeleri üzerinde basit bir sınıflandırıcı üçüncü bir referans olarak eklenecektir. Bu model ana deney tasarımının parçası olmayacaktır.
+\end{itemize}
+
+\altbaslik{Zaman Planı}
+
+Planlanan çalışmaların zaman içindeki dağılımı ve aralarındaki bağımlılıklar Şekil~\ref{fig:gantt}'de verilmiştir. Kritik yol İP-3 $\rightarrow$ İP-4 $\rightarrow$ İP-5 zinciridir. Gürültü testleri nihai modelleri, prototip testleri ise gürültü testlerinden sonra seçilecek en iyi modeli gerektirmektedir. İP-5'in raporlama kısmı, ara rapordaki R6 önlemine uygun olarak her iş paketi bittiğinde ilgili bölümün taslak olarak yazılmasıyla sürdürülecektir.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{sekiller/sekil_gantt.png}
+\caption{Kalan proje süresi için Gantt şeması. Mavi: tamamlanan, turuncu: planlanan. Oklar iş paketleri arasındaki bağımlılıkları gösterir.}
+\label{fig:gantt}
+\end{figure}

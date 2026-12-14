@@ -1,0 +1,89 @@
+% Güz Dönemi (Bitirme Çalışması I) Final Raporu - ÖNİZLEME ana dosyası.
+% Overleaf'te üniversitenin şablonu kullanılacak; bu dosya yalnızca bölümlerin birlikte derlenip
+% kontrol edilmesi içindir. Şablona taşıma adımları rapor/README.md dosyasında.
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,multirow,makecell,array}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\emergencystretch}{3em}
+
+% Türkçe adlar (şablonda babel-turkish varsa bunlara gerek yoktur)
+\renewcommand{\figurename}{Şekil}
+\renewcommand{\tablename}{Tablo}
+\renewcommand{\contentsname}{İÇİNDEKİLER}
+\renewcommand{\listfigurename}{ŞEKİLLER LİSTESİ}
+\renewcommand{\listtablename}{TABLOLAR LİSTESİ}
+\renewcommand{\refname}{KAYNAKLAR}
+\renewcommand{\thesection}{\arabic{section}.}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}.}
+\renewcommand{\thesubsubsection}{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}.}
+
+% Bölüm dosyaları bu iki komutu kullanır. Şablonda ana başlıklar \chapter ise:
+%   \newcommand{\altbaslik}{\section}  \newcommand{\altaltbaslik}{\subsection}
+\newcommand{\altbaslik}{\subsection}
+\newcommand{\altaltbaslik}{\subsubsection}
+
+\graphicspath{{./}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\large T.C.\\ İSTANBUL SABAHATTİN ZAİM ÜNİVERSİTESİ\\ MÜHENDİSLİK VE DOĞA BİLİMLERİ FAKÜLTESİ\par}
+\vspace{2.5cm}
+{\Large\bfseries MAKİNE ÖĞRENMESİ VE DERİN ÖĞRENME YÖNTEMLERİYLE ORTAM SESLERİNDEN POTANSİYEL TEHLİKELİ OLAYLARIN SINIFLANDIRILMASI VE PERFORMANS ANALİZİ\par}
+\vspace{2cm}
+{\large Proje Ekibi:\\[0.3cm] Fatıma Zehra ORAK \quad 030122021\\ Ömer Faruk UĞUR \quad 030122020\par}
+\vspace{1.2cm}
+{\large Proje Danışmanı: Dr. Öğr. Üyesi Volkan ÇETİN\par}
+\vfill
+{\large Lisans, Bilgisayar Mühendisliği\\ Bitirme Çalışması I Final Raporu, 2026\\[0.5cm] İSTANBUL\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+\listoftables
+\clearpage
+\listoffigures
+\clearpage
+\section*{SEMBOLLER LİSTESİ}
+\input{bolumler/semboller}
+\clearpage
+\section*{KISALTMALAR}
+\input{bolumler/kisaltmalar}
+\clearpage
+\section*{ÖZET}
+\addcontentsline{toc}{section}{ÖZET}
+\input{bolumler/ozet}
+\clearpage
+
+\section{GİRİŞ}
+\input{bolumler/1_giris}
+\clearpage
+\section{LİTERATÜR VE SAHA ARAŞTIRMASI}
+\input{bolumler/2_literatur}
+\clearpage
+\section{MATERYAL VE YÖNTEM}
+\input{bolumler/3_materyal_yontem}
+\clearpage
+\section{GERÇEKLEŞTİRİLEN ÇALIŞMALAR VE ANA TASARIM DENEYİMİ}
+\input{bolumler/4_calismalar}
+\clearpage
+\section{GELECEK ÇALIŞMALAR}
+\input{bolumler/5_gelecek}
+\clearpage
+
+\addcontentsline{toc}{section}{KAYNAKLAR}
+\bibliographystyle{unsrt}
+\bibliography{referanslar}
+
+\end{document}

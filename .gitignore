@@ -9,3 +9,15 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# LaTeX ara dosyaları
+rapor/*.aux
+rapor/*.log
+rapor/*.toc
+rapor/*.lof
+rapor/*.lot
+rapor/*.out
+rapor/*.bbl
+rapor/*.blg
+rapor/*.fls
+rapor/*.fdb_latexmk
